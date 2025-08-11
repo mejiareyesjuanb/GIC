@@ -1,0 +1,3331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Good Island Capital - Acquisition CRM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.0/dist/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/showdown@2.1.0/dist/showdown.min.js"></script>
+    <script async defer src="https://apis.google.com/js/api.js"></script>
+    <script async defer src="https://accounts.google.com/gsi/client"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .kanban-column {
+            min-width: 300px;
+            max-width: 320px;
+        }
+        .kanban-card {
+            transition: box-shadow 0.3s ease, transform 0.3s ease;
+        }
+        .kanban-card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transform: translateY(-2px);
+        }
+        .modal-content {
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .dragging {
+            opacity: 0.5;
+            background-color: #e0e7ff;
+            border: 2px dashed #4f46e5;
+        }
+        .analytics-card {
+            transition: all 0.2s ease-in-out;
+        }
+        .analytics-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        .data-grid th {
+            cursor: pointer;
+        }
+        .data-grid th:hover {
+            background-color: #f9fafb;
+        }
+        .data-grid th .sort-indicator {
+            visibility: hidden;
+            color: #6b7280;
+        }
+        .data-grid th:hover .sort-indicator,
+        .data-grid th.sorted .sort-indicator {
+            visibility: visible;
+        }
+        .actions-table-row {
+            cursor: pointer;
+        }
+        .mark-done-btn svg {
+            transition: opacity 0.2s ease-in-out;
+        }
+        .mark-done-btn:hover svg {
+            opacity: 1;
+        }
+        #undo-notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="app" class="flex h-screen">
+        <!-- Sidebar -->
+        <div class="w-64 bg-white border-r border-gray-200 flex flex-col">
+            <div class="p-4 border-b border-gray-200">
+                <h1 class="text-xl font-bold text-gray-800">Good Island CRM</h1>
+                <p class="text-sm text-gray-500">Acquisition Pipeline</p>
+            </div>
+            <nav class="flex-grow p-4 space-y-2">
+                <a href="#" id="nav-grid" class="flex items-center px-4 py-2 text-gray-700 bg-gray-100 rounded-lg">
+                     <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+                    Deal Grid View
+                </a>
+                <a href="#" id="nav-actions" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                    <svg class="w-5 h-5 mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+                    </svg>
+                    Actions & Events
+                </a>
+                <a href="#" id="nav-dashboard" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    Deal Dashboard
+                </a>
+                <a href="#" id="nav-pipeline" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                     <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    Pipeline
+                </a>
+                <a href="#" id="nav-analysts" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                    <svg class="w-5 h-5 mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                    </svg>
+                    GIC Analysts
+                </a>
+                <a href="#" id="nav-brokers" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                   <svg class="w-5 h-5 mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 7.5h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
+                    </svg>
+                    Brokers
+                </a>
+                <a href="#" id="nav-industries" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                   <svg class="w-5 h-5 mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
+                   </svg>
+                   Industries
+                </a>
+            </nav>
+            <div class="p-4 border-t border-gray-200">
+                <p class="text-xs text-gray-500">Your User ID:</p>
+                <p id="userIdDisplay" class="text-xs text-gray-600 font-mono break-all"></p>
+                <div id="gcal-auth-section" class="mt-2">
+                    <button id="gcal-authorize-button" class="w-full bg-blue-500 text-white text-sm py-1 rounded hover:bg-blue-600 disabled:bg-gray-400" disabled>Authorize Calendar</button>
+                    <button id="gcal-signout-button" class="w-full bg-red-500 text-white text-sm py-1 rounded hover:bg-red-600 hidden">Sign Out Calendar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col">
+            <header class="bg-white border-b border-gray-200 flex items-center justify-between p-4">
+                <h2 id="page-title" class="text-2xl font-semibold text-gray-800">Grid View</h2>
+                <div>
+                    <button id="add-deal-btn" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition">+ Add New Deal</button>
+                    <button id="add-action-btn" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition ml-2">+ Add Action</button>
+                </div>
+            </header>
+
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="p-6 flex-grow overflow-y-auto hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+                    <!-- Analytics Cards -->
+                    <div id="card-total-deals" class="bg-white p-6 rounded-lg shadow cursor-pointer analytics-card">
+                        <h3 class="text-gray-500 text-sm font-medium">Total Deals in Pipeline</h3>
+                        <p id="total-deals" class="text-3xl font-bold mt-2">0</p>
+                    </div>
+                    <div id="card-cim-received" class="bg-white p-6 rounded-lg shadow cursor-pointer analytics-card">
+                        <h3 class="text-gray-500 text-sm font-medium">CIM Received</h3>
+                        <p id="cims-received" class="text-3xl font-bold mt-2">0</p>
+                    </div>
+                    <div id="card-iois-sent" class="bg-white p-6 rounded-lg shadow cursor-pointer analytics-card">
+                        <h3 class="text-gray-500 text-sm font-medium">IOIs Sent</h3>
+                        <p id="iois-sent" class="text-3xl font-bold mt-2">0</p>
+                    </div>
+                     <div id="card-lois-sent" class="bg-white p-6 rounded-lg shadow cursor-pointer analytics-card">
+                        <h3 class="text-gray-500 text-sm font-medium">LOIs Sent</h3>
+                        <p id="lois-sent" class="text-3xl font-bold mt-2">0</p>
+                    </div>
+                    <div id="card-lois-signed" class="bg-white p-6 rounded-lg shadow cursor-pointer analytics-card">
+                        <h3 class="text-gray-500 text-sm font-medium">LOIs Signed</h3>
+                        <p id="lois-signed" class="text-3xl font-bold mt-2">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow mt-6">
+                    <h3 class="text-lg font-semibold mb-4">Key Next Actions</h3>
+                    <div id="key-next-actions-list" class="space-y-3">
+                       <p class="text-gray-500">No upcoming actions.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-6 mt-6">
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="text-lg font-semibold mb-4">Deals by Stage</h3>
+                        <canvas id="deals-by-stage-chart"></canvas>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="text-lg font-semibold mb-4">Deal Pipeline Analytics by Criteria</h3>
+                        <canvas id="dashboard-analytics-chart"></canvas>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="text-lg font-semibold mb-4">Deals by Analyst</h3>
+                        <canvas id="deals-by-rep-chart"></canvas>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="text-lg font-semibold mb-4">Deals by Broker</h3>
+                        <canvas id="deals-by-broker-chart"></canvas>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="text-lg font-semibold mb-4">Deals by Industry</h3>
+                        <canvas id="deals-by-industry-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pipeline View -->
+            <div id="pipeline-view" class="flex-grow p-4 overflow-x-auto hidden">
+                <div id="kanban-board" class="flex space-x-4 h-full">
+                    <!-- Columns will be injected here by JS -->
+                </div>
+            </div>
+
+            <!-- Grid View -->
+            <div id="grid-view" class="p-6 flex-grow overflow-y-auto">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <table class="min-w-full divide-y divide-gray-200 data-grid">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-sort="createdAt">Date Added <span class="sort-indicator"></span></th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-sort="companyName">Company <span class="sort-indicator"></span></th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-sort="analystName">Analyst <span class="sort-indicator"></span></th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-sort="stage">Stage <span class="sort-indicator"></span></th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time in Stage</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-sort="industryName">Industry <span class="sort-indicator"></span></th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" data-sort="criteriaMet">Criteria Met <span class="sort-indicator"></span></th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Key Risks</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action types</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Scheduled actions</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Documents</th>
+                            </tr>
+                        </thead>
+                        <tbody id="grid-table-body" class="bg-white divide-y divide-gray-200">
+                            <!-- Rows will be injected here by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Actions & Events View -->
+            <div id="actions-events-view" class="p-6 flex-grow overflow-y-auto hidden">
+                 <div class="bg-white p-6 rounded-lg shadow">
+                    <table class="min-w-full divide-y divide-gray-200 data-grid">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Associated Deal</th>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Deal Stage</th>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Analyst</th>
+                                <th scope="col" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Completed / Remove</th>
+                            </tr>
+                        </thead>
+                         <tbody id="actions-events-table-body" class="bg-white divide-y divide-gray-200">
+                            <!-- Rows will be injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Analysts View -->
+            <div id="analysts-view" class="p-6 flex-grow overflow-y-auto hidden">
+                 <div class="bg-white p-6 rounded-lg shadow">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold">Manage Analysts</h3>
+                        <button id="add-analyst-btn" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">+ Add Analyst</button>
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200 data-grid">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Analyst Name</th>
+                                <th scope="col" class="relative px-6 py-3">
+                                    <span class="sr-only">Remove</span>
+                                </th>
+                            </tr>
+                        </thead>
+                         <tbody id="analysts-table-body" class="bg-white divide-y divide-gray-200">
+                            <!-- Rows will be injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Brokers View -->
+            <div id="brokers-view" class="p-6 flex-grow overflow-y-auto hidden">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold">Manage Brokers</h3>
+                        <button id="add-broker-btn" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">+ Add Broker</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200 data-grid">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Phone</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Website</th>
+                                    <th scope="col" class="relative px-6 py-3"><span class="sr-only">Remove</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="brokers-table-body" class="bg-white divide-y divide-gray-200">
+                                <!-- Broker rows will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- Industries View -->
+            <div id="industries-view" class="p-6 flex-grow overflow-y-auto hidden">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold">Manage Industries</h3>
+                        <button id="add-industry-btn" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">+ Add Industry</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200 data-grid">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Link 1</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Link 2</th>
+                                    <th scope="col" class="relative px-6 py-3"><span class="sr-only">Remove</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="industries-table-body" class="bg-white divide-y divide-gray-200">
+                                <!-- Industry rows will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Deal Modal -->
+    <div id="deal-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl modal-content">
+            <div class="p-6 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white">
+                <h3 id="modal-title" class="text-xl font-semibold">New Deal</h3>
+                <button id="close-modal-btn" class="text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <form id="deal-form" class="p-6 space-y-6">
+                <input type="hidden" id="deal-id">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Left Column -->
+                    <div class="space-y-4">
+                        <div>
+                            <label for="company-name" class="block text-sm font-medium text-gray-700">Company Name</label>
+                            <input type="text" id="company-name" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50" required>
+                        </div>
+                        <div>
+                            <label for="source" class="block text-sm font-medium text-gray-700">Source (e.g., BizBuySell URL)</label>
+                            <input type="text" id="source" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50">
+                        </div>
+                        <div>
+                            <label for="industry-select" class="block text-sm font-medium text-gray-700">Industry</label>
+                            <select id="industry-select" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50">
+                                <!-- Industry options will be injected here -->
+                            </select>
+                        </div>
+                        <div>
+                            <label for="stage-select" class="block text-sm font-medium text-gray-700">Stage</label>
+                            <select id="stage-select" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50">
+                                <!-- Stages options will be injected here -->
+                            </select>
+                        </div>
+                         <div>
+                            <label for="analyst-select" class="block text-sm font-medium text-gray-700">Assigned Analyst</label>
+                            <select id="analyst-select" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50">
+                                <option value="">Unassigned</option>
+                                <!-- Analyst options will be injected here -->
+                            </select>
+                        </div>
+                    </div>
+                    <!-- Right Column - Broker Info -->
+                    <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
+                         <h4 class="text-lg font-medium text-gray-900">Broker Information</h4>
+                        <div>
+                            <label for="broker-select" class="block text-sm font-medium text-gray-700">Select Broker</label>
+                            <select id="broker-select" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                                <!-- Broker options will be injected here -->
+                            </select>
+                        </div>
+                        <div>
+                             <p class="text-sm font-medium text-gray-700">Broker Email</p>
+                             <p id="broker-email-display" class="mt-1 text-sm text-gray-600 h-6"></p>
+                        </div>
+                         <div>
+                             <p class="text-sm font-medium text-gray-700">Broker Phone</p>
+                             <p id="broker-phone-display" class="mt-1 text-sm text-gray-600 h-6"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Investment Criteria -->
+                <div>
+                    <h4 class="text-lg font-medium text-gray-900">Investment Criteria Checklist</h4>
+                    <div id="criteria-checklist" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Criteria checkboxes will be injected here -->
+                    </div>
+                </div>
+                
+                <!-- Key Risks Section -->
+                <div>
+                    <label for="key-risks" class="block text-lg font-medium text-gray-900">Key Risks & Considerations</label>
+                    <textarea id="key-risks" class="mt-2 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50" rows="3" placeholder="e.g., High customer concentration, pending litigation, technology risk..."></textarea>
+                </div>
+
+                <!-- Notes Section -->
+                <div id="notes-section" class="hidden">
+                    <h4 class="text-lg font-medium text-gray-900">Notes</h4>
+                    <textarea id="notes" class="mt-2 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50" rows="4" placeholder="Add general notes here..."></textarea>
+                    <div id="rendered-notes" class="mt-2 p-3 bg-gray-50 rounded-md prose max-w-none"></div>
+                </div>
+                
+                <!-- Tasks Section -->
+                <div id="tasks-section" class="hidden">
+                    <h4 class="text-lg font-medium text-gray-900">Tasks / Key Actions</h4>
+                    <div class="flex gap-2 mt-2">
+                         <input type="text" id="new-task-input" placeholder="New task description" class="flex-grow border-gray-300 rounded-md shadow-sm bg-gray-50">
+                         <input type="date" id="new-task-date" class="border-gray-300 rounded-md shadow-sm bg-gray-50">
+                         <button type="button" id="add-task-btn" class="bg-blue-500 text-white px-3 py-1 rounded-md hover:bg-blue-600">Add Task</button>
+                    </div>
+                    <div id="task-list" class="mt-4 space-y-2"></div>
+                </div>
+
+                <!-- Communications Section -->
+                <div id="communications-section" class="hidden">
+                    <h4 class="text-lg font-medium text-gray-900">Communication Log</h4>
+                     <div class="flex items-end gap-2 mt-2">
+                        <div class="flex-grow">
+                            <label class="text-sm font-medium text-gray-700">Log Entry (e.g., "Call with John Doe")</label>
+                            <input type="text" id="new-comm-input" placeholder="Summary of interaction" class="w-full mt-1 border-gray-300 rounded-md shadow-sm bg-gray-50">
+                        </div>
+                        <div>
+                             <label class="text-sm font-medium text-gray-700">Type</label>
+                             <select id="new-comm-type" class="mt-1 border-gray-300 rounded-md shadow-sm bg-gray-50">
+                                <option>Email</option>
+                                <option>Call</option>
+                                <option>Meeting</option>
+                            </select>
+                        </div>
+                         <button type="button" id="add-comm-btn" class="bg-green-500 text-white px-3 py-2 rounded-md hover:bg-green-600">Log It</button>
+                    </div>
+                    <div id="comm-list" class="mt-4 space-y-3"></div>
+                </div>
+
+                <!-- Documents Section -->
+                <div id="documents-section" class="hidden">
+                    <h4 class="text-lg font-medium text-gray-900">Documents</h4>
+                     <div class="flex items-end gap-2 mt-2">
+                        <div class="flex-grow">
+                            <label class="text-sm font-medium text-gray-700">Document Name</label>
+                            <input type="text" id="new-doc-name-url" placeholder="e.g. CIM Link" class="w-full mt-1 border-gray-300 rounded-md shadow-sm bg-gray-50">
+                        </div>
+                        <div class="flex-grow">
+                            <label class="text-sm font-medium text-gray-700">Document URL</label>
+                            <input type="url" id="new-doc-url" placeholder="https://..." class="w-full mt-1 border-gray-300 rounded-md shadow-sm bg-gray-50">
+                        </div>
+                         <button type="button" id="add-doc-url-btn" class="bg-purple-500 text-white px-3 py-2 rounded-md hover:bg-purple-600">Add Document</button>
+                    </div>
+                    <div id="doc-list" class="mt-4 space-y-3"></div>
+                </div>
+
+                <!-- Appointments Section -->
+                <div id="appointments-section" class="hidden">
+                    <h4 class="text-lg font-medium text-gray-900">Appointments</h4>
+                    <button type="button" id="schedule-appointment-btn" class="mt-2 bg-teal-500 text-white px-4 py-2 rounded-lg hover:bg-teal-600">Schedule New Appointment</button>
+                    <div id="appointment-list" class="mt-4 space-y-3"></div>
+                </div>
+
+            </form>
+            <div class="p-6 border-t border-gray-200 flex justify-end space-x-3 sticky bottom-0 bg-white">
+                <button id="delete-deal-btn" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition hidden">Delete</button>
+                <button type="button" id="cancel-deal-btn" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300 transition">Cancel</button>
+                <button type="submit" form="deal-form" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition">Save Deal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Broker Modal -->
+    <div id="broker-modal" class="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+             <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-xl font-semibold">Add New Broker</h3>
+                <button id="close-broker-modal-btn" class="text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <form id="broker-form" class="p-6 space-y-4">
+                <div>
+                    <label for="new-broker-name" class="block text-sm font-medium text-gray-700">Broker Name</label>
+                    <input type="text" id="new-broker-name" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" required>
+                </div>
+                <div>
+                    <label for="new-broker-email" class="block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" id="new-broker-email" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50">
+                </div>
+                <div>
+                    <label for="new-broker-phone" class="block text-sm font-medium text-gray-700">Phone</label>
+                    <input type="tel" id="new-broker-phone" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50">
+                </div>
+                <div>
+                    <label for="new-broker-website" class="block text-sm font-medium text-gray-700">Website</label>
+                    <input type="text" id="new-broker-website" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" placeholder="e.g., www.brokerage.com">
+                </div>
+                 <div class="p-4 border-t border-gray-200 flex justify-end space-x-3">
+                    <button type="button" id="cancel-broker-btn" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300">Cancel</button>
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">Save Broker</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Industry Modal -->
+    <div id="industry-modal" class="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+             <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-xl font-semibold">Add New Industry</h3>
+                <button id="close-industry-modal-btn" class="text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <form id="industry-form" class="p-6 space-y-4">
+                <div>
+                    <label for="new-industry-name" class="block text-sm font-medium text-gray-700">Industry Name</label>
+                    <input type="text" id="new-industry-name" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" required>
+                </div>
+                <div>
+                    <label for="new-industry-link1" class="block text-sm font-medium text-gray-700">Industry Link 1</label>
+                    <input type="text" id="new-industry-link1" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" placeholder="Enter link or text...">
+                </div>
+                <div>
+                    <label for="new-industry-link2" class="block text-sm font-medium text-gray-700">Industry Link 2</label>
+                    <input type="text" id="new-industry-link2" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" placeholder="Enter link or text...">
+                </div>
+                 <div class="p-4 border-t border-gray-200 flex justify-end space-x-3">
+                    <button type="button" id="cancel-industry-btn" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300">Cancel</button>
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">Save Industry</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Analyst Modal -->
+    <div id="analyst-modal" class="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+             <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-xl font-semibold">Add New Analyst</h3>
+                <button id="close-analyst-modal-btn" class="text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <form id="analyst-form" class="p-6 space-y-4">
+                <div>
+                    <label for="new-analyst-name" class="block text-sm font-medium text-gray-700">Analyst Name</label>
+                    <input type="text" id="new-analyst-name" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" required>
+                </div>
+                 <div class="p-4 border-t border-gray-200 flex justify-end space-x-3">
+                    <button type="button" id="cancel-analyst-btn" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300">Cancel</button>
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">Save Analyst</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Appointment Modal -->
+    <div id="appointment-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-lg">
+             <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                <h3 id="appointment-modal-title" class="text-xl font-semibold">Schedule Appointment</h3>
+                <button id="close-appointment-modal-btn" class="text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <form id="appointment-form" class="p-6 space-y-4">
+                <input type="hidden" id="appointment-id">
+                <div>
+                    <label for="appointment-title" class="block text-sm font-medium text-gray-700">Title</label>
+                    <input type="text" id="appointment-title" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="appointment-start" class="block text-sm font-medium text-gray-700">Start Time</label>
+                        <input type="datetime-local" id="appointment-start" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" required>
+                    </div>
+                    <div>
+                        <label for="appointment-end" class="block text-sm font-medium text-gray-700">End Time</label>
+                        <input type="datetime-local" id="appointment-end" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" required>
+                    </div>
+                </div>
+                <div>
+                    <label for="appointment-attendees" class="block text-sm font-medium text-gray-700">Attendees (comma-separated emails)</label>
+                    <input type="text" id="appointment-attendees" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50">
+                </div>
+                 <div>
+                    <label for="appointment-description" class="block text-sm font-medium text-gray-700">Description / Notes</label>
+                    <textarea id="appointment-description" rows="3" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50"></textarea>
+                </div>
+                 <div class="p-4 border-t border-gray-200 flex justify-end space-x-3">
+                    <button type="button" id="cancel-appointment-btn" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300">Cancel</button>
+                    <button type="submit" class="bg-teal-500 text-white px-4 py-2 rounded-lg hover:bg-teal-600">Save Event</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Task Edit Modal -->
+    <div id="task-edit-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-lg">
+             <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-xl font-semibold">Edit Task</h3>
+                <button id="close-task-edit-modal-btn" class="text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <form id="task-edit-form" class="p-6 space-y-4">
+                <input type="hidden" id="task-edit-id">
+                <div>
+                    <label for="task-edit-description" class="block text-sm font-medium text-gray-700">Description</label>
+                    <textarea id="task-edit-description" rows="3" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" required></textarea>
+                </div>
+                <div>
+                    <label for="task-edit-due-date" class="block text-sm font-medium text-gray-700">Due Date</label>
+                    <input type="date" id="task-edit-due-date" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50">
+                </div>
+                 <div class="p-4 border-t border-gray-200 flex justify-end space-x-3">
+                    <button type="button" id="cancel-task-edit-btn" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300">Cancel</button>
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">Save Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Global Action Modal -->
+    <div id="action-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-lg">
+             <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-xl font-semibold">Add New Action</h3>
+                <button id="close-action-modal-btn" class="text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <form id="action-form" class="p-6 space-y-4">
+                <div>
+                    <label for="action-deal-select" class="block text-sm font-medium text-gray-700">Select Deal</label>
+                    <select id="action-deal-select" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" required>
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+                <div>
+                    <label for="action-type-select" class="block text-sm font-medium text-gray-700">Action Type</label>
+                    <select id="action-type-select" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50">
+                        <option value="task">Task</option>
+                        <option value="document">Document</option>
+                        <option value="appointment">Appointment</option>
+                    </select>
+                </div>
+                
+                <!-- Task Fields -->
+                <div id="action-task-fields" class="space-y-4 pt-4 border-t">
+                    <h4 class="font-medium">Task Details</h4>
+                    <div>
+                        <label for="action-task-description" class="block text-sm font-medium text-gray-700">Description</label>
+                        <input type="text" id="action-task-description" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" required>
+                    </div>
+                    <div>
+                        <label for="action-task-date" class="block text-sm font-medium text-gray-700">Due Date</label>
+                        <input type="date" id="action-task-date" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50">
+                    </div>
+                    <div>
+                        <label for="action-task-analyst-select" class="block text-sm font-medium text-gray-700">Assign Task To</label>
+                        <select id="action-task-analyst-select" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50">
+                             <!-- Populated by JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Document Fields -->
+                <div id="action-document-fields" class="space-y-4 pt-4 border-t hidden">
+                    <h4 class="font-medium">Document Details</h4>
+                    <div>
+                        <label for="action-doc-name" class="block text-sm font-medium text-gray-700">Document Name (e.g., NDA, CIM)</label>
+                        <input type="text" id="action-doc-name" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" required>
+                    </div>
+                    <div>
+                        <label for="action-doc-url" class="block text-sm font-medium text-gray-700">Document URL</label>
+                        <input type="url" id="action-doc-url" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50">
+                    </div>
+                </div>
+
+                <!-- Appointment Fields -->
+                <div id="action-appointment-fields" class="space-y-4 pt-4 border-t hidden">
+                    <h4 class="font-medium">Appointment Details</h4>
+                    <div>
+                        <label for="action-appt-title" class="block text-sm font-medium text-gray-700">Title</label>
+                        <input type="text" id="action-appt-title" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" required>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                         <div>
+                            <label for="action-appt-start" class="block text-sm font-medium text-gray-700">Start Time</label>
+                            <input type="datetime-local" id="action-appt-start" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" required>
+                        </div>
+                        <div>
+                            <label for="action-appt-end" class="block text-sm font-medium text-gray-700">End Time</label>
+                            <input type="datetime-local" id="action-appt-end" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm bg-gray-50" required>
+                        </div>
+                    </div>
+                </div>
+
+                 <div class="p-4 border-t border-gray-200 flex justify-end space-x-3">
+                    <button type="button" id="cancel-action-btn" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300">Cancel</button>
+                    <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">Add Action</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black bg-opacity-50 z-[70] flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-sm p-6">
+            <h3 id="confirm-title" class="text-lg font-semibold">Are you sure?</h3>
+            <p id="confirm-message" class="mt-2 text-gray-600">This action cannot be undone.</p>
+            <div class="mt-6 flex justify-end space-x-3">
+                <button id="confirm-cancel-btn" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300">Cancel</button>
+                <button id="confirm-ok-btn" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">Confirm</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Analytics Modal -->
+    <div id="analytics-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl modal-content">
+            <div class="p-6 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white">
+                <h3 id="analytics-modal-title" class="text-xl font-semibold">Deal Analytics</h3>
+                <button id="close-analytics-modal-btn" class="text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <div id="analytics-content" class="p-6">
+                <!-- Content will be dynamically injected: either list of deals or canvas -->
+            </div>
+            <div id="analytics-footer" class="p-4 border-t border-gray-200 flex justify-end hidden">
+                 <button id="show-chart-btn" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">View Full Analytics</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Undo Notification -->
+    <div id="undo-notification" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg hidden items-center justify-between z-50" style="transition: transform 0.3s ease-out, opacity 0.3s ease-out; transform: translateY(100px); opacity: 0;">
+        <span id="undo-message">Item removed.</span>
+        <button id="undo-btn" class="ml-4 font-semibold text-indigo-400 hover:text-indigo-300">Undo</button>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, 
+            collection, query, where, serverTimestamp, getDocs, writeBatch, deleteField
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Configuration ---
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { apiKey: "YOUR_API_KEY", authDomain: "YOUR_AUTH_DOMAIN", projectId: "YOUR_PROJECT_ID", storageBucket: "YOUR_STORAGE_BUCKET" };
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-crm-app';
+
+        // --- Google Calendar API Configuration ---
+        const GCAL_API_KEY = 'YOUR_GOOGLE_API_KEY'; 
+        const GCAL_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID'; 
+        const GCAL_DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest';
+        const GCAL_SCOPES = 'https://www.googleapis.com/auth/calendar.events';
+
+        const STAGES = [
+            'Found', 'NDA Signed', 'CIM Received', 'Broker Call', 'IOI Sent', 
+            'Owner Call', 'LOI Sent', 'LOI Signed', 'Due Diligence', 'Financing Secured', 
+            'Purchase Agreement', 'Acquired', 'Paused', 'Abandoned'
+        ];
+        
+        const CRITERIA = [
+            { id: 'recurringRevenue', label: 'Recurring Revenue' },
+            { id: 'sdeOver1M', label: '$1M+ in SDE' },
+            { id: 'lowCapex', label: 'Low CapEx' },
+            { id: 'fragmentedIndustry', label: 'Fragmented Industry' },
+            { id: 'simpleBusiness', label: 'Simple Business Model' },
+            { id: 'lowCustomerConcentration', label: 'Low Customer Concentration' },
+            { id: 'established', label: 'Established (10+ years)' },
+            { id: 'seattleMetro', label: 'Located in Seattle Metro' },
+            { id: 'serviceBusiness', label: 'Service Business' },
+            { id: 'nonCyclical', label: 'Non-Cyclical' },
+            { id: 'nonSeasonal', label: 'Non-Seasonal' },
+            { id: 'ebitdaMargins', label: '15%+ EBITDA Margins' },
+            { id: 'cashConversion', label: 'Favorable Cash Conversion' },
+            { id: 'clearMoat', label: 'Clear Moat' },
+            { id: 'growingIndustry', label: 'Growing Industry' },
+        ];
+
+        // --- Firebase Initialization ---
+        let app, db, auth, userId, dealsUnsubscribe, tasksUnsubscribe, commsUnsubscribe, docsUnsubscribe, appointmentsUnsubscribe, analystsUnsubscribe, brokersUnsubscribe, industriesUnsubscribe;
+        let allDeals = [], allTasks = [], allDocuments = [], allAppointments = [], allAnalysts = [], allBrokers = [], allIndustries = [];
+        let analystColors = {};
+        let gapiInited = false;
+        let gisInited = false;
+        let tokenClient;
+        let currentSort = { key: 'createdAt', direction: 'desc' };
+        let undoTimeout;
+        let pendingAction = null;
+        let pendingAppointments = [];
+        let pendingTasks = [];
+        let pendingComms = [];
+        let pendingDocs = [];
+        let nextSelection = null;
+
+        // --- UI Elements ---
+        const addDealBtn = document.getElementById('add-deal-btn');
+        const addActionBtn = document.getElementById('add-action-btn');
+        const dealModal = document.getElementById('deal-modal');
+        const actionModal = document.getElementById('action-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const cancelDealBtn = document.getElementById('cancel-deal-btn');
+        const dealForm = document.getElementById('deal-form');
+        const kanbanBoard = document.getElementById('kanban-board');
+        const dashboardView = document.getElementById('dashboard-view');
+        const pipelineView = document.getElementById('pipeline-view');
+        const gridView = document.getElementById('grid-view');
+        const actionsEventsView = document.getElementById('actions-events-view');
+        const analystsView = document.getElementById('analysts-view');
+        const brokersView = document.getElementById('brokers-view');
+        const industriesView = document.getElementById('industries-view');
+        const navDashboard = document.getElementById('nav-dashboard');
+        const navPipeline = document.getElementById('nav-pipeline');
+        const navGrid = document.getElementById('nav-grid');
+        const navActions = document.getElementById('nav-actions');
+        const navAnalysts = document.getElementById('nav-analysts');
+        const navBrokers = document.getElementById('nav-brokers');
+        const navIndustries = document.getElementById('nav-industries');
+        const pageTitle = document.getElementById('page-title');
+        const stageSelect = document.getElementById('stage-select');
+        const criteriaChecklist = document.getElementById('criteria-checklist');
+        const deleteDealBtn = document.getElementById('delete-deal-btn');
+        const confirmModal = document.getElementById('confirm-modal');
+        const notesSection = document.getElementById('notes-section');
+        const tasksSection = document.getElementById('tasks-section');
+        const communicationsSection = document.getElementById('communications-section');
+        const documentsSection = document.getElementById('documents-section');
+        const appointmentsSection = document.getElementById('appointments-section');
+        const notesTextarea = document.getElementById('notes');
+        const renderedNotes = document.getElementById('rendered-notes');
+        const showdownConverter = new showdown.Converter();
+        
+        // --- Chart Instances ---
+        let dealsByStageChart, dealsByRepChart, analyticsChart, dashboardAnalyticsChart, dealsByBrokerChart, dealsByIndustryChart;
+
+        // --- App Initialization ---
+        async function init() {
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+            
+            setupEventListeners();
+            populateStaticModalContent();
+            renderKanbanColumns();
+            
+            if (GCAL_API_KEY === 'YOUR_GOOGLE_API_KEY' || GCAL_CLIENT_ID === 'YOUR_GOOGLE_CLIENT_ID') {
+                document.getElementById('gcal-auth-section').innerHTML = '<p class="text-xs text-red-500 font-bold">GCal Not Configured</p>';
+            } else {
+                 gapi.load('client', initializeGapiClient);
+            }
+
+
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    userId = user.uid;
+                    document.getElementById('userIdDisplay').textContent = userId;
+                    setupFirestoreListeners();
+                } else {
+                    try {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    } catch (error) {
+                        console.error("Authentication failed:", error);
+                    }
+                }
+            });
+        }
+        
+        function setupEventListeners() {
+            addDealBtn.addEventListener('click', openAddDealModal);
+            addActionBtn.addEventListener('click', openAddActionModal);
+            closeModalBtn.addEventListener('click', closeDealModal);
+            cancelDealBtn.addEventListener('click', closeDealModal);
+            dealForm.addEventListener('submit', handleFormSubmit);
+            deleteDealBtn.addEventListener('click', handleDeleteDeal);
+            navDashboard.addEventListener('click', () => switchView('dashboard'));
+            navPipeline.addEventListener('click', () => switchView('pipeline'));
+            navGrid.addEventListener('click', () => switchView('grid'));
+            navActions.addEventListener('click', () => switchView('actions'));
+            navAnalysts.addEventListener('click', () => switchView('analysts'));
+            navBrokers.addEventListener('click', () => switchView('brokers'));
+            navIndustries.addEventListener('click', () => switchView('industries'));
+
+
+            notesTextarea.addEventListener('input', () => {
+                const markdown = notesTextarea.value;
+                renderedNotes.innerHTML = showdownConverter.makeHtml(markdown);
+            });
+            
+            // Section listeners (in Deal Modal)
+            document.getElementById('add-task-btn').addEventListener('click', handleAddTask);
+            document.getElementById('add-comm-btn').addEventListener('click', handleAddComm);
+            document.getElementById('add-doc-url-btn').addEventListener('click', handleAddDocumentUrl);
+            document.getElementById('schedule-appointment-btn').addEventListener('click', openAppointmentModal);
+
+            // GCal Auth buttons
+            document.getElementById('gcal-authorize-button').addEventListener('click', handleGCalAuthClick);
+            document.getElementById('gcal-signout-button').addEventListener('click', handleGCalSignoutClick);
+            
+            // Global Action Modal Listeners
+            document.getElementById('close-action-modal-btn').addEventListener('click', closeAddActionModal);
+            document.getElementById('cancel-action-btn').addEventListener('click', closeAddActionModal);
+            document.getElementById('action-form').addEventListener('submit', handleGlobalActionFormSubmit);
+            document.getElementById('action-type-select').addEventListener('change', handleActionTypeChange);
+
+            // Analyst Modal Listeners
+            document.getElementById('add-analyst-btn').addEventListener('click', openAnalystModal);
+            document.getElementById('close-analyst-modal-btn').addEventListener('click', closeAnalystModal);
+            document.getElementById('cancel-analyst-btn').addEventListener('click', closeAnalystModal);
+            document.getElementById('analyst-form').addEventListener('submit', handleAnalystFormSubmit);
+
+            // Broker Modal Listeners
+            document.getElementById('add-broker-btn').addEventListener('click', openBrokerModal);
+            document.getElementById('close-broker-modal-btn').addEventListener('click', closeBrokerModal);
+            document.getElementById('cancel-broker-btn').addEventListener('click', closeBrokerModal);
+            document.getElementById('broker-form').addEventListener('submit', handleBrokerFormSubmit);
+
+            // Industry Modal Listeners
+            document.getElementById('add-industry-btn').addEventListener('click', openIndustryModal);
+            document.getElementById('close-industry-modal-btn').addEventListener('click', closeIndustryModal);
+            document.getElementById('cancel-industry-btn').addEventListener('click', closeIndustryModal);
+            document.getElementById('industry-form').addEventListener('submit', handleIndustryFormSubmit);
+
+            // Appointment Modal
+            document.getElementById('appointment-form').addEventListener('submit', handleAppointmentFormSubmit);
+            document.getElementById('close-appointment-modal-btn').addEventListener('click', closeAppointmentModal);
+            document.getElementById('cancel-appointment-btn').addEventListener('click', closeAppointmentModal);
+            
+            // Task Edit Modal
+            document.getElementById('task-edit-form').addEventListener('submit', handleTaskUpdate);
+            document.getElementById('close-task-edit-modal-btn').addEventListener('click', closeTaskEditModal);
+            document.getElementById('cancel-task-edit-btn').addEventListener('click', closeTaskEditModal);
+
+
+            // Analytics Modal
+            document.getElementById('close-analytics-modal-btn').addEventListener('click', closeAnalyticsModal);
+            
+            // Dashboard cards
+            document.getElementById('card-total-deals').addEventListener('click', () => {
+                const deals = allDeals.filter(d => !['Paused', 'Abandoned'].includes(d.stage));
+                openAnalyticsModal('Total Deals in Pipeline', deals);
+            });
+            document.getElementById('card-cim-received').addEventListener('click', () => {
+                const cimDeals = allDeals.filter(d => d.stage === 'CIM Received');
+                openAnalyticsModal('Deals at "CIM Received" Stage', cimDeals);
+            });
+            document.getElementById('card-iois-sent').addEventListener('click', () => {
+                const ioiDeals = allDeals.filter(d => d.stage === 'IOI Sent');
+                openAnalyticsModal('Deals at "IOI Sent" Stage', ioiDeals);
+            });
+            document.getElementById('card-lois-sent').addEventListener('click', () => {
+                const loiDeals = allDeals.filter(d => d.stage === 'LOI Sent');
+                openAnalyticsModal('Deals at "LOI Sent" Stage', loiDeals);
+            });
+            document.getElementById('card-lois-signed').addEventListener('click', () => {
+                const loiSignedDeals = allDeals.filter(d => d.stage === 'LOI Signed');
+                openAnalyticsModal('Deals at "LOI Signed" Stage', loiSignedDeals);
+            });
+
+            // Data Grid Sorting
+            document.querySelectorAll('#grid-view .data-grid th').forEach(headerCell => {
+                headerCell.addEventListener('click', () => {
+                    const sortKey = headerCell.dataset.sort;
+                    if (!sortKey) return;
+                    
+                    if (currentSort.key === sortKey) {
+                        currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        currentSort.key = sortKey;
+                        currentSort.direction = 'asc';
+                    }
+                    renderGridView();
+                });
+            });
+
+            // Grid View Row and Criteria Click Handler
+            document.getElementById('grid-table-body').addEventListener('click', (e) => {
+                const showMore = e.target.closest('.show-more-criteria');
+                const showLess = e.target.closest('.show-less-criteria');
+                
+                if (showMore) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const cell = showMore.closest('.criteria-cell');
+                    cell.querySelector('.truncated-criteria').classList.add('hidden');
+                    cell.querySelector('.full-criteria').classList.remove('hidden');
+                    return;
+                }
+
+                if (showLess) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const cell = showLess.closest('.criteria-cell');
+                    cell.querySelector('.truncated-criteria').classList.remove('hidden');
+                    cell.querySelector('.full-criteria').classList.add('hidden');
+                    return;
+                }
+
+                const row = e.target.closest('tr[data-id]');
+                if (row) {
+                    openEditDealModal(row.dataset.id);
+                }
+            });
+
+            // Actions & Events Table Clicks
+            document.getElementById('actions-events-table-body').addEventListener('click', (e) => {
+                const doneButton = e.target.closest('.mark-done-btn');
+                const row = e.target.closest('tr');
+
+                if (doneButton) {
+                    e.stopPropagation();
+                    const { id, type } = doneButton.dataset;
+                    handleMarkDone(id, type, row);
+                } else if (row) {
+                    const { id, type } = row.dataset;
+                    if (id && type) {
+                        handleEditActionOrEvent(id, type);
+                    }
+                }
+            });
+
+            // Undo button
+            document.getElementById('undo-btn').addEventListener('click', () => {
+                if (pendingAction && pendingAction.onUndo) {
+                    pendingAction.onUndo();
+                }
+                hideUndoNotification();
+            });
+
+            document.body.addEventListener('change', e => {
+                if (e.target.matches('#analyst-select, #action-task-analyst-select, #broker-select, #industry-select')) {
+                    const selectElement = e.target;
+                    const selectedValue = selectElement.value; // Capture the value that triggered the change
+                    
+                    if (e.target.id === 'broker-select') {
+                        updateBrokerDetailsDisplay();
+                    }
+
+                    if (selectedValue.startsWith('add_new_')) {
+                        const previousValue = selectElement.dataset.previousValue || '';
+                        selectElement.value = previousValue; 
+
+                        if (selectedValue === 'add_new_analyst') {
+                            openAnalystModal();
+                        } else if (selectedValue === 'add_new_broker') {
+                            openBrokerModal();
+                        } else if (selectedValue === 'add_new_industry') {
+                            openIndustryModal();
+                        }
+                    } else {
+                        selectElement.dataset.previousValue = selectedValue;
+                    }
+                }
+            });
+        }
+
+        // --- Google Calendar API Logic ---
+        async function initializeGapiClient() {
+            try {
+                await gapi.client.init({
+                    apiKey: GCAL_API_KEY,
+                    discoveryDocs: [GCAL_DISCOVERY_DOC],
+                });
+                gapiInited = true;
+                
+                tokenClient = google.accounts.oauth2.initTokenClient({
+                    client_id: GCAL_CLIENT_ID,
+                    scope: GCAL_SCOPES,
+                    callback: '', // defined dynamically
+                });
+                gisInited = true;
+                document.getElementById('gcal-authorize-button').disabled = false;
+            } catch (error) {
+                console.error("Error initializing Google API Client:", error);
+                document.getElementById('gcal-auth-section').innerHTML = `<p class="text-xs text-red-500 font-bold">GCal Init Failed.</p>`;
+            }
+        }
+
+        function handleGCalAuthClick() {
+            if (!gisInited || !gapiInited) {
+                console.error("GCal client not ready.");
+                alert("Google Calendar client is not ready. Please wait a moment and try again.");
+                return;
+            }
+
+            tokenClient.callback = async (resp) => {
+                if (resp.error !== undefined) {
+                    console.error('GCal Auth Error:', resp);
+                    alert('Google Calendar authorization failed.');
+                    throw (resp);
+                }
+                updateGCalSigninStatus(true);
+            };
+
+            if (gapi.client.getToken() === null) {
+                tokenClient.requestAccessToken({prompt: 'consent'});
+            } else {
+                tokenClient.requestAccessToken({prompt: ''});
+            }
+        }
+
+        function handleGCalSignoutClick() {
+            const token = gapi.client.getToken();
+            if (token !== null) {
+                google.accounts.oauth2.revoke(token.access_token, () => {
+                    gapi.client.setToken('');
+                    updateGCalSigninStatus(false);
+                });
+            }
+        }
+
+        function updateGCalSigninStatus(isSignedIn) {
+            const authBtn = document.getElementById('gcal-authorize-button');
+            const signOutBtn = document.getElementById('gcal-signout-button');
+            if (isSignedIn) {
+                authBtn.classList.add('hidden');
+                signOutBtn.classList.remove('hidden');
+            } else {
+                authBtn.classList.remove('hidden');
+                signOutBtn.classList.add('hidden');
+            }
+        }
+        
+        async function createCalendarEvent(eventData) {
+            const request = gapi.client.calendar.events.insert({
+                'calendarId': 'primary',
+                'resource': eventData
+            });
+            const response = await request;
+            return response.result;
+        }
+
+        // --- View Switching ---
+        function switchView(view) {
+            const views = {
+                dashboard: dashboardView,
+                pipeline: pipelineView,
+                grid: gridView,
+                actions: actionsEventsView,
+                analysts: analystsView,
+                brokers: brokersView,
+                industries: industriesView,
+            };
+            const navs = {
+                dashboard: navDashboard,
+                pipeline: navPipeline,
+                grid: navGrid,
+                actions: navActions,
+                analysts: navAnalysts,
+                brokers: navBrokers,
+                industries: navIndustries,
+            };
+
+            for (const key in views) {
+                if (key === view) {
+                    views[key].classList.remove('hidden');
+                    navs[key].classList.add('bg-gray-100');
+                } else {
+                    views[key].classList.add('hidden');
+                    navs[key].classList.remove('bg-gray-100');
+                }
+            }
+            
+            const titleMap = {
+                dashboard: 'Deal Dashboard',
+                pipeline: 'Pipeline View',
+                grid: 'Deal Grid View',
+                actions: 'Actions & Events',
+                analysts: 'Manage GIC Analysts',
+                brokers: 'Manage Brokers',
+                industries: 'Manage Industries'
+            }
+            pageTitle.textContent = titleMap[view] || 'Dashboard';
+
+            if (view === 'dashboard') updateDashboard();
+            if (view === 'grid') {
+                renderGridView();
+            }
+            if (view === 'actions') renderActionsEventsView();
+            if (view === 'analysts') renderAnalystsView();
+            if (view === 'brokers') renderBrokersView();
+            if (view === 'industries') renderIndustriesView();
+        }
+
+        function populateStaticModalContent() {
+            // Populate stages dropdown
+            STAGES.forEach(stage => {
+                const option = document.createElement('option');
+                option.value = stage;
+                option.textContent = stage;
+                stageSelect.appendChild(option);
+            });
+
+            // Populate criteria checklist
+            criteriaChecklist.innerHTML = '';
+            CRITERIA.forEach(c => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center';
+                div.innerHTML = `
+                    <input id="criteria-${c.id}" type="checkbox" class="h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                    <label for="criteria-${c.id}" class="ml-2 block text-sm text-gray-900">${c.label}</label>
+                `;
+                criteriaChecklist.appendChild(div);
+            });
+        }
+
+        function populateAnalystDropdowns() {
+            const dropdowns = [
+                document.getElementById('analyst-select'),
+                document.getElementById('action-task-analyst-select')
+            ];
+
+            dropdowns.forEach(select => {
+                if (!select) return;
+
+                const currentValue = select.value;
+                select.innerHTML = '<option value="">Unassigned</option>';
+
+                allAnalysts
+                    .sort((a, b) => a.name.localeCompare(b.name))
+                    .forEach(analyst => {
+                        const option = document.createElement('option');
+                        option.value = analyst.id;
+                        option.textContent = analyst.name;
+                        select.appendChild(option);
+                    });
+                
+                const addNewOption = document.createElement('option');
+                addNewOption.value = 'add_new_analyst';
+                addNewOption.textContent = '+ Add New Analyst';
+                addNewOption.className = 'text-blue-600 font-semibold bg-gray-100';
+                select.appendChild(addNewOption);
+
+                // If a new item was just created, it takes precedence
+                if (nextSelection && nextSelection.dropdownId === select.id) {
+                    select.value = nextSelection.value;
+                    nextSelection = null; // Consume the selection
+                } else if (currentValue && select.querySelector(`option[value="${currentValue}"]`)) {
+                     select.value = currentValue;
+                } else if (select.id === 'action-task-analyst-select') {
+                    select.value = ''; // Default to unassigned for action modal
+                }
+                
+                select.dataset.previousValue = select.value;
+            });
+        }
+
+        function populateBrokerDropdown() {
+            const select = document.getElementById('broker-select');
+            if (!select) return;
+
+            const currentValue = select.value;
+            select.innerHTML = '<option value="">Select a Broker</option>';
+
+            allBrokers
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .forEach(broker => {
+                    const option = document.createElement('option');
+                    option.value = broker.id;
+                    option.textContent = broker.name;
+                    select.appendChild(option);
+                });
+
+            const addNewOption = document.createElement('option');
+            addNewOption.value = 'add_new_broker';
+            addNewOption.textContent = '+ Add New Broker';
+            addNewOption.className = 'text-blue-600 font-semibold bg-gray-100';
+            select.appendChild(addNewOption);
+            
+            // If a new item was just created, it takes precedence
+            if (nextSelection && nextSelection.dropdownId === select.id) {
+                select.value = nextSelection.value;
+                nextSelection = null; // Consume the selection
+            } else if (currentValue && select.querySelector(`option[value="${currentValue}"]`)) {
+                select.value = currentValue;
+            }
+
+            select.dataset.previousValue = select.value;
+            updateBrokerDetailsDisplay();
+        }
+        
+        function populateIndustryDropdown() {
+            const select = document.getElementById('industry-select');
+            if (!select) return;
+
+            const currentValue = select.value;
+            select.innerHTML = '<option value="">Select an Industry</option>';
+
+            allIndustries
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .forEach(industry => {
+                    const option = document.createElement('option');
+                    option.value = industry.id;
+                    option.textContent = industry.name;
+                    select.appendChild(option);
+                });
+
+            const addNewOption = document.createElement('option');
+            addNewOption.value = 'add_new_industry';
+            addNewOption.textContent = '+ Add New Industry';
+            addNewOption.className = 'text-blue-600 font-semibold bg-gray-100';
+            select.appendChild(addNewOption);
+            
+            // If a new item was just created, it takes precedence
+            if (nextSelection && nextSelection.dropdownId === select.id) {
+                select.value = nextSelection.value;
+                nextSelection = null; // Consume the selection
+            } else if (currentValue && select.querySelector(`option[value="${currentValue}"]`)) {
+                select.value = currentValue;
+            }
+
+            select.dataset.previousValue = select.value;
+        }
+
+        function updateBrokerDetailsDisplay() {
+            const select = document.getElementById('broker-select');
+            const emailDisplay = document.getElementById('broker-email-display');
+            const phoneDisplay = document.getElementById('broker-phone-display');
+            
+            const selectedBroker = allBrokers.find(b => b.id === select.value);
+
+            if (selectedBroker) {
+                emailDisplay.textContent = selectedBroker.email || 'N/A';
+                phoneDisplay.textContent = selectedBroker.phone || 'N/A';
+            } else {
+                emailDisplay.textContent = '';
+                phoneDisplay.textContent = '';
+            }
+        }
+
+        // --- Kanban Board Logic ---
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.kanban-card:not(.dragging)')];
+
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+        
+        function setupDragAndDrop() {
+            kanbanBoard.addEventListener('dragstart', e => {
+                if (e.target.classList.contains('kanban-card')) {
+                    e.target.classList.add('dragging');
+                }
+            });
+
+            kanbanBoard.addEventListener('dragend', e => {
+                if (e.target.classList.contains('kanban-card')) {
+                    e.target.classList.remove('dragging');
+                }
+            });
+
+            kanbanBoard.addEventListener('dragover', e => {
+                const column = e.target.closest('.kanban-column .deal-list');
+                if (column) {
+                    e.preventDefault();
+                    const afterElement = getDragAfterElement(column, e.clientY);
+                    const draggable = document.querySelector('.dragging');
+                    if(draggable) {
+                        if (afterElement == null) {
+                            column.appendChild(draggable);
+                        } else {
+                            column.insertBefore(draggable, afterElement);
+                        }
+                    }
+                }
+            });
+            
+            kanbanBoard.addEventListener('drop', async e => {
+                 const column = e.target.closest('.kanban-column');
+                 if (column) {
+                    e.preventDefault();
+                    const draggable = document.querySelector('.dragging');
+                    if (draggable) {
+                        const dealId = draggable.dataset.id;
+                        const newStage = column.dataset.stage;
+                        const deal = allDeals.find(d => d.id === dealId);
+
+                        if (deal && newStage && deal.stage !== newStage) {
+                            const dealRef = doc(db, `artifacts/${appId}/public/data/deals`, dealId);
+                            await updateDoc(dealRef, {
+                                stage: newStage,
+                                updatedAt: serverTimestamp(),
+                                stageUpdatedAt: serverTimestamp()
+                            });
+                        }
+                    }
+                 }
+            });
+        }
+
+        function renderKanbanColumns() {
+            kanbanBoard.innerHTML = '';
+            STAGES.forEach(stage => {
+                const column = document.createElement('div');
+                column.className = 'kanban-column bg-gray-200 rounded-lg flex flex-col flex-shrink-0';
+                column.dataset.stage = stage;
+                column.innerHTML = `
+                    <h3 class="font-semibold text-gray-700 p-3 border-b border-gray-300">${stage} (<span class="deal-count">0</span>)</h3>
+                    <div class="deal-list flex-grow p-2 space-y-2 overflow-y-auto"></div>
+                `;
+                kanbanBoard.appendChild(column);
+            });
+            setupDragAndDrop();
+        }
+
+        function renderDealCard(deal) {
+            const card = document.createElement('div');
+            card.className = 'kanban-card bg-white p-3 rounded-md shadow-sm cursor-pointer';
+            card.draggable = true;
+            card.dataset.id = deal.id;
+            const criteriaMet = Object.values(deal.criteria || {}).filter(Boolean).length;
+            const totalCriteria = CRITERIA.length;
+            
+            const creationDate = (deal.createdAt && typeof deal.createdAt.toDate === 'function')
+                ? new Date(deal.createdAt.toDate()).toLocaleDateString()
+                : '...';
+
+            card.innerHTML = `
+                <h4 class="font-semibold text-gray-800">${deal.companyName}</h4>
+                <p class="text-sm text-gray-500">${deal.industryName || 'No industry'}</p>
+                <div class="mt-2 text-xs text-gray-600">
+                    <span class="font-medium">Analyst:</span>
+                    <span class="font-semibold text-indigo-700">${deal.analystName || 'Unassigned'}</span>
+                </div>
+                <div class="mt-2 pt-2 border-t border-gray-200 flex justify-between items-center text-xs">
+                    <span>Criteria: ${criteriaMet}/${totalCriteria}</span>
+                    <span class="text-gray-400">${creationDate}</span>
+                </div>
+            `;
+            card.addEventListener('click', () => openEditDealModal(deal.id));
+            return card;
+        }
+
+        function updateKanbanBoard(deals) {
+            document.querySelectorAll('.deal-count').forEach(el => el.textContent = '0');
+            document.querySelectorAll('.deal-list').forEach(el => el.innerHTML = '');
+
+            deals.forEach(deal => {
+                const column = kanbanBoard.querySelector(`.kanban-column[data-stage="${deal.stage}"]`);
+                if (column) {
+                    const dealList = column.querySelector('.deal-list');
+                    const card = renderDealCard(deal);
+                    dealList.appendChild(card);
+                    const countSpan = column.querySelector('.deal-count');
+                    countSpan.textContent = parseInt(countSpan.textContent) + 1;
+                }
+            });
+        }
+
+        // --- Grid View Logic ---
+        function updateSortIndicators() {
+            document.querySelectorAll('#grid-view .data-grid th .sort-indicator').forEach(indicator => {
+                 indicator.textContent = '';
+            });
+            document.querySelectorAll('#grid-view .data-grid th').forEach(th => {
+                th.classList.remove('sorted', 'asc', 'desc');
+            });
+
+            const activeHeader = document.querySelector(`#grid-view .data-grid th[data-sort="${currentSort.key}"]`);
+            if (activeHeader) {
+                activeHeader.classList.add('sorted', currentSort.direction);
+                const indicator = activeHeader.querySelector('.sort-indicator');
+                if (indicator) indicator.textContent = currentSort.direction === 'asc' ? ' ▲' : ' ▼';
+            }
+        }
+
+        function renderGridView() {
+            const tableBody = document.getElementById('grid-table-body');
+            tableBody.innerHTML = '';
+            updateSortIndicators();
+
+            const sortedDeals = [...allDeals].sort((a, b) => {
+                let valA, valB;
+                if (currentSort.key === 'criteriaMet') {
+                    valA = Object.values(a.criteria || {}).filter(Boolean).length;
+                    valB = Object.values(b.criteria || {}).filter(Boolean).length;
+                } else if (currentSort.key === 'createdAt') {
+                    valA = a.createdAt?.toDate() || 0;
+                    valB = b.createdAt?.toDate() || 0;
+                } else {
+                    valA = (a[currentSort.key] || '').toLowerCase();
+                    valB = (b[currentSort.key] || '').toLowerCase();
+                }
+
+                if (valA < valB) {
+                    return currentSort.direction === 'asc' ? -1 : 1;
+                }
+                if (valA > valB) {
+                    return currentSort.direction === 'asc' ? 1 : -1;
+                }
+                return 0;
+            });
+
+            const tasksByDeal = allTasks.reduce((acc, task) => {
+                if (!acc[task.dealId]) acc[task.dealId] = [];
+                acc[task.dealId].push(task);
+                return acc;
+            }, {});
+
+            const docsByDeal = allDocuments.reduce((acc, doc) => {
+                if (!acc[doc.dealId]) acc[doc.dealId] = [];
+                acc[doc.dealId].push(doc);
+                return acc;
+            }, {});
+
+            const appointmentsByDeal = allAppointments.reduce((acc, appt) => {
+                if (!acc[appt.dealId]) acc[appt.dealId] = [];
+                acc[appt.dealId].push(appt);
+                return acc;
+            }, {});
+
+
+            sortedDeals.forEach(deal => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 cursor-pointer';
+                row.dataset.id = deal.id;
+                
+                const metCriteriaLabels = CRITERIA
+                    .filter(c => deal.criteria?.[c.id])
+                    .map(c => c.label);
+
+                let criteriaCellHtml;
+                if (metCriteriaLabels.length > 5) {
+                    const truncatedList = metCriteriaLabels.slice(0, 5).join(', ');
+                    const fullList = metCriteriaLabels.join(', ');
+                    criteriaCellHtml = `
+                        <span class="truncated-criteria">${truncatedList}, <a href="#" class="text-indigo-600 hover:underline show-more-criteria">...</a></span>
+                        <span class="full-criteria hidden">${fullList} (<a href="#" class="text-indigo-600 hover:underline show-less-criteria">less</a>)</span>
+                    `;
+                } else {
+                    criteriaCellHtml = metCriteriaLabels.join(', ') || 'None';
+                }
+
+                const actionTypes = new Set();
+                const dealTasks = tasksByDeal[deal.id] || [];
+                const dealDocs = docsByDeal[deal.id] || [];
+                const dealAppts = appointmentsByDeal[deal.id] || [];
+                if (dealTasks.length > 0) actionTypes.add('Task');
+                if (dealDocs.length > 0) actionTypes.add('Document');
+                if (dealAppts.length > 0) actionTypes.add('Appointment');
+                const actionsCell = Array.from(actionTypes).join(', ');
+
+                // Scheduled Actions Cell
+                const openTasks = dealTasks.filter(t => !t.completed).map(t => t.description);
+                const futureAppointments = dealAppts.filter(a => a.start && a.start.toDate() > new Date()).map(a => a.title);
+                const scheduledActions = [...openTasks, ...futureAppointments];
+                const scheduledActionsCellHtml = scheduledActions.join(', ');
+
+                // Time in Stage Calculation
+                let timeInStageText = 'N/A';
+                let timeInStageClass = '';
+                const stageDate = deal.stageUpdatedAt?.toDate() || deal.createdAt?.toDate();
+                if (stageDate) {
+                    const diffTime = new Date().getTime() - stageDate.getTime();
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    const displayDays = Math.max(1, diffDays);
+                    timeInStageText = `${displayDays} day${displayDays !== 1 ? 's' : ''}`;
+                    if (displayDays > 5) {
+                        timeInStageClass = 'bg-red-100 text-red-800 font-semibold';
+                    }
+                }
+                const timeInStageCell = `<span class="px-2 py-1 rounded-full text-xs ${timeInStageClass}">${timeInStageText}</span>`;
+
+                // Documents Cell for Grid View
+                const documentsCellHtml = dealDocs.length > 0
+                    ? `<div class="flex flex-wrap gap-1">${dealDocs.slice(0, 2).map(doc =>
+                        `<a href="${doc.url}" target="_blank" rel="noopener noreferrer" class="bg-purple-100 text-purple-800 text-xs font-medium px-2 py-0.5 rounded-full hover:bg-purple-200 truncate" style="max-width: 120px;" title="${doc.name}">${doc.name}</a>`
+                      ).join('')}${dealDocs.length > 2 ? `<span class="text-xs text-gray-500 self-center ml-1">+${dealDocs.length - 2}</span>` : ''}</div>`
+                    : '';
+                
+                // Key Risks Cell for Grid View
+                const keyRisksCellHtml = deal.keyRisks
+                    ? `<p class="line-clamp-4" title="${deal.keyRisks}">${deal.keyRisks}</p>`
+                    : '';
+
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${deal.createdAt?.toDate().toLocaleDateString() || ''}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${deal.companyName || ''}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${deal.analystName || 'Unassigned'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${deal.stage || ''}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-center">${timeInStageCell}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${deal.industryName || ''}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500 criteria-cell" style="min-width: 250px;">${criteriaCellHtml}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500 max-w-xs">${keyRisksCellHtml}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${actionsCell}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500" title="${scheduledActionsCellHtml}">${scheduledActionsCellHtml}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500">${documentsCellHtml}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // --- Analyst View Logic ---
+        function renderAnalystsView() {
+            const tableBody = document.getElementById('analysts-table-body');
+            tableBody.innerHTML = '';
+            
+            if (allAnalysts.length === 0) {
+                const row = tableBody.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 2;
+                cell.textContent = 'No analysts have been added yet.';
+                cell.className = 'text-center text-gray-500 py-8';
+                return;
+            }
+
+            allAnalysts
+                .sort((a,b) => a.name.localeCompare(b.name))
+                .forEach(analyst => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${analyst.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="text-red-600 hover:text-red-900 remove-analyst-btn" data-id="${analyst.id}">Remove</button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            document.querySelectorAll('.remove-analyst-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const analystId = e.target.dataset.id;
+                    showConfirmModal(
+                        'Remove Analyst?',
+                        'Are you sure you want to remove this analyst? This cannot be undone.',
+                        async () => {
+                           await deleteDoc(doc(db, `artifacts/${appId}/public/data/analysts`, analystId));
+                           // Note: This does not un-assign them from existing deals.
+                        }
+                    )
+                });
+            });
+        }
+
+        // --- Broker View Logic ---
+        function renderBrokersView() {
+            const tableBody = document.getElementById('brokers-table-body');
+            tableBody.innerHTML = '';
+            
+            if (allBrokers.length === 0) {
+                const row = tableBody.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 5;
+                cell.textContent = 'No brokers have been added yet.';
+                cell.className = 'text-center text-gray-500 py-8';
+                return;
+            }
+
+            allBrokers
+                .sort((a,b) => a.name.localeCompare(b.name))
+                .forEach(broker => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${broker.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${broker.email || ''}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${broker.phone || ''}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${broker.website ? `<a href="${broker.website}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">Visit</a>` : ''}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="text-red-600 hover:text-red-900 remove-broker-btn" data-id="${broker.id}">Remove</button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            document.querySelectorAll('.remove-broker-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const brokerId = e.target.dataset.id;
+                    showConfirmModal(
+                        'Remove Broker?',
+                        'Are you sure you want to remove this broker?',
+                        async () => {
+                           await deleteDoc(doc(db, `artifacts/${appId}/public/data/brokers`, brokerId));
+                        }
+                    )
+                });
+            });
+        }
+
+        function renderIndustriesView() {
+            const tableBody = document.getElementById('industries-table-body');
+            tableBody.innerHTML = '';
+            
+            if (allIndustries.length === 0) {
+                const row = tableBody.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 4;
+                cell.textContent = 'No industries have been added yet.';
+                cell.className = 'text-center text-gray-500 py-8';
+                return;
+            }
+
+            allIndustries
+                .sort((a,b) => a.name.localeCompare(b.name))
+                .forEach(industry => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${industry.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${industry.link1 ? `<a href="${industry.link1}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">Link 1</a>` : ''}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${industry.link2 ? `<a href="${industry.link2}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">Link 2</a>` : ''}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="text-red-600 hover:text-red-900 remove-industry-btn" data-id="${industry.id}">Remove</button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            document.querySelectorAll('.remove-industry-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const industryId = e.target.dataset.id;
+                    showConfirmModal(
+                        'Remove Industry?',
+                        'Are you sure you want to remove this industry?',
+                        async () => {
+                           await deleteDoc(doc(db, `artifacts/${appId}/public/data/industries`, industryId));
+                        }
+                    )
+                });
+            });
+        }
+
+        // --- Actions & Events View ---
+        function renderActionsEventsView() {
+            const tableBody = document.getElementById('actions-events-table-body');
+            tableBody.innerHTML = '';
+
+            const dealsMap = allDeals.reduce((map, deal) => ({ ...map, [deal.id]: deal }), {});
+            
+            const allEvents = [
+                ...allTasks.filter(t => !t.completed).map(t => ({ ...t, type: 'Task', date: t.dueDate || t.createdAt })),
+                ...allAppointments.map(a => ({ ...a, type: 'Appointment', date: a.start }))
+            ];
+            
+            allEvents.sort((a, b) => (a.date?.toDate() || 0) - (b.date?.toDate() || 0));
+            
+            if (allEvents.length === 0) {
+                const row = tableBody.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 7;
+                cell.textContent = 'No upcoming actions or events.';
+                cell.className = 'text-center text-gray-500 py-8';
+            } else {
+                allEvents.forEach(event => {
+                    const deal = dealsMap[event.dealId];
+                    if (!deal) return;
+
+                    const row = document.createElement('tr');
+                    row.className = 'actions-table-row';
+                    row.dataset.id = event.id;
+                    row.dataset.type = event.type;
+                    
+                    const eventDate = event.date ? event.date.toDate() : null;
+                    const isOverdue = event.type === 'Task' && eventDate && !event.completed && eventDate < new Date();
+
+                    row.innerHTML = `
+                        <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">${event.type}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm ${isOverdue ? 'text-red-600 font-bold' : 'text-gray-500'}">${eventDate ? eventDate.toLocaleDateString() : 'N/A'}</td>
+                        <td class="px-4 py-3 text-sm text-gray-800">${event.type === 'Task' ? event.description : event.title}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${deal.companyName}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${deal.stage}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${(event.type === 'Task' && event.assignedAnalystName) ? event.assignedAnalystName : (deal.analystName || 'Unassigned')}</td>
+                        <td class="px-4 py-3 text-center">
+                             <button class="mark-done-btn" data-id="${event.id}" data-type="${event.type}" title="Mark as Done / Remove">
+                                 <svg class="w-6 h-6 text-gray-400 hover:text-green-600 opacity-60" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            }
+        }
+
+        // --- Analytics Modal ---
+        function openAnalyticsModal(title, dealsToAnalyze) {
+            const modal = document.getElementById('analytics-modal');
+            const titleEl = document.getElementById('analytics-modal-title');
+            const contentEl = document.getElementById('analytics-content');
+            const footerEl = document.getElementById('analytics-footer');
+            const showChartBtn = document.getElementById('show-chart-btn');
+
+            function renderListView() {
+                titleEl.textContent = `${title} (${dealsToAnalyze.length} deals)`;
+                contentEl.innerHTML = ''; 
+
+                if (dealsToAnalyze.length === 0) {
+                    contentEl.innerHTML = '<p class="text-gray-500 text-center">No deals match this category.</p>';
+                    footerEl.classList.add('hidden');
+                } else {
+                    const listContainer = document.createElement('div');
+                    listContainer.className = 'space-y-4';
+
+                    // Sort deals by creation date, newest first
+                    dealsToAnalyze.sort((a,b) => (b.createdAt?.toDate() || 0) - (a.createdAt?.toDate() || 0));
+
+                    dealsToAnalyze.forEach(deal => {
+                        const dealEl = document.createElement('div');
+                        dealEl.className = 'p-4 border rounded-lg cursor-pointer hover:bg-gray-50 flex justify-between items-center';
+                        dealEl.dataset.dealId = deal.id;
+
+                        dealEl.innerHTML = `
+                            <div>
+                                <h4 class="font-semibold text-indigo-700">${deal.companyName}</h4>
+                                <p class="text-sm text-gray-600">Industry: ${deal.industry || 'N/A'}</p>
+                                <p class="text-xs text-gray-400">Analyst: ${deal.analystName || 'Unassigned'}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm font-medium">${deal.stage}</p>
+                                <p class="text-xs text-gray-400">Added: ${deal.createdAt?.toDate().toLocaleString() || ''}</p>
+                            </div>
+                        `;
+                        listContainer.appendChild(dealEl);
+
+                        dealEl.addEventListener('click', () => {
+                            closeAnalyticsModal();
+                            openEditDealModal(deal.id);
+                        });
+                    });
+                    contentEl.appendChild(listContainer);
+                    footerEl.classList.remove('hidden');
+
+                    const newShowChartBtn = showChartBtn.cloneNode(true);
+                    newShowChartBtn.textContent = `View Analytics for these ${dealsToAnalyze.length} deals`;
+                    showChartBtn.parentNode.replaceChild(newShowChartBtn, showChartBtn);
+                    newShowChartBtn.addEventListener('click', renderChartView, { once: true });
+                }
+                modal.classList.remove('hidden');
+            }
+
+            function renderChartView() {
+                titleEl.textContent = `Analytics for ${title}`;
+                contentEl.innerHTML = '';
+                footerEl.classList.add('hidden');
+                
+                if (analyticsChart) analyticsChart.destroy();
+                
+                const canvas = document.createElement('canvas');
+                contentEl.appendChild(canvas);
+                const ctx = canvas.getContext('2d');
+
+                const criteriaCounts = CRITERIA.reduce((acc, c) => ({ ...acc, [c.label]: 0 }), {});
+                dealsToAnalyze.forEach(deal => {
+                    CRITERIA.forEach(c => {
+                        if (deal.criteria?.[c.id]) {
+                            criteriaCounts[c.label]++;
+                        }
+                    });
+                });
+
+                const labels = Object.keys(criteriaCounts);
+                const data = labels.map(label => (dealsToAnalyze.length > 0 ? (criteriaCounts[label] / dealsToAnalyze.length) * 100 : 0));
+
+                analyticsChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: '% of Deals Meeting Criterion',
+                            data: data,
+                            backgroundColor: 'rgba(107, 114, 128, 0.8)',
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        scales: { x: { beginAtZero: true, max: 100, ticks: { callback: value => value + '%' } } },
+                        plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => `${context.dataset.label}: ${context.raw.toFixed(1)}%` } } }
+                    }
+                });
+            }
+
+            renderListView();
+        }
+
+        function closeAnalyticsModal() {
+            document.getElementById('analytics-modal').classList.add('hidden');
+        }
+
+        function openAppointmentModal() {
+            document.getElementById('appointment-form').reset();
+            document.getElementById('appointment-id').value = '';
+            document.getElementById('appointment-modal-title').textContent = 'Schedule Appointment';
+
+            const brokerSelect = document.getElementById('broker-select');
+            const selectedBroker = allBrokers.find(b => b.id === brokerSelect.value);
+            const brokerEmail = selectedBroker ? selectedBroker.email : '';
+            
+            const companyName = document.getElementById('company-name').value;
+            document.getElementById('appointment-attendees').value = brokerEmail || '';
+            document.getElementById('appointment-title').value = companyName ? `Call with ${companyName}` : 'New Appointment';
+            document.getElementById('appointment-modal').classList.remove('hidden');
+        }
+
+        function closeAppointmentModal() {
+            document.getElementById('appointment-modal').classList.add('hidden');
+        }
+        
+        async function openAppointmentEditModal(id) {
+            const apptRef = doc(db, `artifacts/${appId}/public/data/appointments`, id);
+            const apptSnap = await getDoc(apptRef);
+            if (!apptSnap.exists()) {
+                alert("Appointment not found!");
+                return;
+            }
+            const appt = apptSnap.data();
+
+            document.getElementById('appointment-form').reset();
+            document.getElementById('appointment-modal-title').textContent = 'Edit Appointment';
+            document.getElementById('appointment-id').value = id;
+            document.getElementById('appointment-title').value = appt.title || '';
+            // Firestore timestamp to yyyy-MM-ddThh:mm format
+            if (appt.start) {
+                const startDate = appt.start.toDate();
+                startDate.setMinutes(startDate.getMinutes() - startDate.getTimezoneOffset());
+                document.getElementById('appointment-start').value = startDate.toISOString().slice(0,16);
+            }
+             if (appt.end) {
+                const endDate = appt.end.toDate();
+                endDate.setMinutes(endDate.getMinutes() - endDate.getTimezoneOffset());
+                document.getElementById('appointment-end').value = endDate.toISOString().slice(0,16);
+            }
+            document.getElementById('appointment-description').value = appt.description || '';
+            
+            document.getElementById('appointment-modal').classList.remove('hidden');
+        }
+        
+        function openTaskEditModal(id) {
+            const taskEditModal = document.getElementById('task-edit-modal');
+            const taskRef = doc(db, `artifacts/${appId}/public/data/tasks`, id);
+            getDoc(taskRef).then(taskSnap => {
+                if (taskSnap.exists()) {
+                    const task = taskSnap.data();
+                    document.getElementById('task-edit-id').value = id;
+                    document.getElementById('task-edit-description').value = task.description;
+                    document.getElementById('task-edit-due-date').value = task.dueDate ? task.dueDate.toDate().toISOString().split('T')[0] : '';
+                    taskEditModal.classList.remove('hidden');
+                } else {
+                    alert('Task not found');
+                }
+            });
+        }
+        
+        function closeTaskEditModal() {
+            document.getElementById('task-edit-modal').classList.add('hidden');
+        }
+
+        function openAddDealModal() {
+            dealForm.reset();
+            document.getElementById('modal-title').textContent = 'New Deal';
+            document.getElementById('deal-id').value = '';
+            deleteDealBtn.classList.add('hidden');
+            
+            // Show sections that are useful for a new deal, hide others.
+            [tasksSection, communicationsSection, documentsSection, appointmentsSection].forEach(s => s.classList.remove('hidden'));
+            [notesSection].forEach(s => s.classList.add('hidden')); // Notes has a separate rendered view that is empty, less useful.
+
+            // Clear any data from previous modal openings
+            renderedNotes.innerHTML = '';
+            document.getElementById('task-list').innerHTML = '';
+            document.getElementById('comm-list').innerHTML = '';
+            document.getElementById('doc-list').innerHTML = '';
+            document.getElementById('appointment-list').innerHTML = '';
+            document.getElementById('key-risks').value = '';
+
+            // Reset any pending items
+            pendingAppointments = [];
+            pendingTasks = [];
+            pendingComms = [];
+            pendingDocs = [];
+
+            dealModal.classList.remove('hidden');
+        }
+
+        async function openEditDealModal(dealId) {
+            const dealRef = doc(db, `artifacts/${appId}/public/data/deals`, dealId);
+            const dealSnap = await getDoc(dealRef);
+            if (!dealSnap.exists()) {
+                alert("Deal not found!");
+                return;
+            }
+            const deal = dealSnap.data();
+            
+            dealForm.reset();
+            document.getElementById('modal-title').textContent = 'Edit Deal';
+            document.getElementById('deal-id').value = dealId;
+            document.getElementById('company-name').value = deal.companyName || '';
+            document.getElementById('source').value = deal.source || '';
+            document.getElementById('industry-select').value = deal.industryId || '';
+            document.getElementById('stage-select').value = deal.stage || '';
+            document.getElementById('analyst-select').value = deal.analystId || '';
+            document.getElementById('broker-select').value = deal.brokerId || '';
+            updateBrokerDetailsDisplay();
+            document.getElementById('key-risks').value = deal.keyRisks || '';
+            notesTextarea.value = deal.notes || '';
+            renderedNotes.innerHTML = showdownConverter.makeHtml(deal.notes || '');
+
+            CRITERIA.forEach(c => {
+                const checkbox = document.getElementById(`criteria-${c.id}`);
+                checkbox.checked = deal.criteria?.[c.id] || false;
+            });
+
+            deleteDealBtn.classList.remove('hidden');
+            // Show sections for existing deals
+            [notesSection, tasksSection, communicationsSection, documentsSection, appointmentsSection].forEach(s => s.classList.remove('hidden'));
+
+            setupRelatedDataListeners(dealId);
+            dealModal.classList.remove('hidden');
+        }
+        
+        function closeDealModal() {
+            dealModal.classList.add('hidden');
+            pendingAppointments = []; // Clear any staged appointments
+            pendingTasks = [];
+            pendingComms = [];
+            pendingDocs = [];
+            if (tasksUnsubscribe) tasksUnsubscribe();
+            if (commsUnsubscribe) commsUnsubscribe();
+            if (docsUnsubscribe) docsUnsubscribe();
+            if (appointmentsUnsubscribe) appointmentsUnsubscribe();
+        }
+
+        function openBrokerModal() {
+            document.getElementById('broker-form').reset();
+            document.getElementById('broker-modal').classList.remove('hidden');
+        }
+
+        function closeBrokerModal() {
+            document.getElementById('broker-modal').classList.add('hidden');
+        }
+
+        function openIndustryModal() {
+            document.getElementById('industry-form').reset();
+            document.getElementById('industry-modal').classList.remove('hidden');
+        }
+
+        function closeIndustryModal() {
+            document.getElementById('industry-modal').classList.add('hidden');
+        }
+
+        function openAnalystModal() {
+            document.getElementById('analyst-form').reset();
+            document.getElementById('analyst-modal').classList.remove('hidden');
+        }
+
+        function closeAnalystModal() {
+            document.getElementById('analyst-modal').classList.add('hidden');
+        }
+
+        function openAddActionModal() {
+            const dealSelect = document.getElementById('action-deal-select');
+            dealSelect.innerHTML = '<option value="">Select a deal...</option>';
+            [...allDeals].sort((a,b) => a.companyName.localeCompare(b.companyName)).forEach(deal => {
+                dealSelect.innerHTML += `<option value="${deal.id}">${deal.companyName}</option>`;
+            });
+            document.getElementById('action-form').reset();
+            handleActionTypeChange();
+            actionModal.classList.remove('hidden');
+        }
+        
+        function closeAddActionModal() {
+            actionModal.classList.add('hidden');
+        }
+
+        function handleActionTypeChange() {
+            const type = document.getElementById('action-type-select').value;
+            const fields = {
+                task: document.getElementById('action-task-fields'),
+                document: document.getElementById('action-document-fields'),
+                appointment: document.getElementById('action-appointment-fields'),
+            };
+
+            Object.values(fields).forEach(f => f.classList.add('hidden'));
+            
+            // Un-require all fields first
+            fields.task.querySelectorAll('input, select').forEach(i => i.required = false);
+            fields.document.querySelectorAll('input, select').forEach(i => i.required = false);
+            fields.appointment.querySelectorAll('input, select').forEach(i => i.required = false);
+
+            if (fields[type]) {
+                fields[type].classList.remove('hidden');
+                // Make inputs required
+                if (type === 'task') {
+                    document.getElementById('action-task-description').required = true;
+                } else if (type === 'document') {
+                    document.getElementById('action-doc-name').required = true;
+                    document.getElementById('action-doc-url').required = true;
+                } else if (type === 'appointment') {
+                    document.getElementById('action-appt-title').required = true;
+                    document.getElementById('action-appt-start').required = true;
+                    document.getElementById('action-appt-end').required = true;
+                }
+            }
+        }
+
+        // --- Data Handling ---
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('deal-id').value;
+            const criteria = {};
+            CRITERIA.forEach(c => {
+                criteria[c.id] = document.getElementById(`criteria-${c.id}`).checked;
+            });
+
+            const selectedAnalyst = document.getElementById('analyst-select');
+            const analystId = selectedAnalyst.value;
+            const analystName = analystId ? selectedAnalyst.options[selectedAnalyst.selectedIndex].text : '';
+
+            const selectedBroker = document.getElementById('broker-select');
+            const brokerId = selectedBroker.value;
+            const broker = allBrokers.find(b => b.id === brokerId);
+
+            const selectedIndustry = document.getElementById('industry-select'); // NEW
+            const industryId = selectedIndustry.value; // NEW
+            const industryName = industryId ? selectedIndustry.options[selectedIndustry.selectedIndex].text : ''; // NEW
+
+            const dealData = {
+                companyName: document.getElementById('company-name').value,
+                source: document.getElementById('source').value,
+                industryId: industryId,
+                industryName: industryName,
+                stage: document.getElementById('stage-select').value,
+                analystId: analystId,
+                analystName: analystName,
+                brokerId: brokerId || null,
+                brokerName: broker ? broker.name : '',
+                brokerEmail: broker ? broker.email : '',
+                brokerPhone: broker ? broker.phone : '',
+                notes: notesTextarea.value,
+                keyRisks: document.getElementById('key-risks').value,
+                criteria,
+                updatedAt: serverTimestamp(),
+            };
+
+            try {
+                if (id) {
+                    const dealRef = doc(db, `artifacts/${appId}/public/data/deals`, id);
+                    const dealSnap = await getDoc(dealRef);
+                    if (dealSnap.exists() && dealSnap.data().stage !== dealData.stage) {
+                        dealData.stageUpdatedAt = serverTimestamp();
+                    }
+                    if (dealSnap.exists() && dealSnap.data().industry) {
+                        dealData.industry = deleteField();
+                    }
+                    await updateDoc(dealRef, dealData);
+                } else {
+                    dealData.createdAt = serverTimestamp();
+                    dealData.stageUpdatedAt = serverTimestamp();
+                    const newDealRef = await addDoc(collection(db, `artifacts/${appId}/public/data/deals`), dealData);
+                    
+                    // After creating the deal, save any pending items
+                    if (pendingAppointments.length > 0 || pendingTasks.length > 0 || pendingComms.length > 0 || pendingDocs.length > 0) {
+                        const batch = writeBatch(db);
+                        
+                        pendingAppointments.forEach(appt => {
+                            const { tempId, ...firestoreApptData } = appt;
+                            const apptRef = doc(collection(db, `artifacts/${appId}/public/data/appointments`));
+                            batch.set(apptRef, { ...firestoreApptData, dealId: newDealRef.id, createdAt: serverTimestamp() });
+                        });
+
+                        pendingTasks.forEach(task => {
+                            const { tempId, ...firestoreTaskData } = task;
+                            const taskRef = doc(collection(db, `artifacts/${appId}/public/data/tasks`));
+                            batch.set(taskRef, { ...firestoreTaskData, dealId: newDealRef.id, createdAt: serverTimestamp() });
+                        });
+
+                        pendingComms.forEach(comm => {
+                            const { tempId, ...firestoreCommData } = comm;
+                            const commRef = doc(collection(db, `artifacts/${appId}/public/data/communications`));
+                            batch.set(commRef, { ...firestoreCommData, dealId: newDealRef.id, date: serverTimestamp() });
+                        });
+
+                        pendingDocs.forEach(docItem => {
+                             const { tempId, ...firestoreDocData } = docItem;
+                            const docRef = doc(collection(db, `artifacts/${appId}/public/data/documents`));
+                            batch.set(docRef, { ...firestoreDocData, dealId: newDealRef.id, createdAt: serverTimestamp() });
+                        });
+                        
+                        await batch.commit();
+                    }
+                }
+                closeDealModal();
+            } catch (error) {
+                console.error("Error saving deal:", error);
+                    alert("Could not save deal.");
+            }
+        }
+
+        function handleDeleteDeal() {
+            const dealId = document.getElementById('deal-id').value;
+            if (dealId) {
+                showConfirmModal(
+                    "Delete Deal?", 
+                    "Are you sure you want to delete this deal?",
+                    async () => {
+                        try {
+                            const batch = writeBatch(db);
+                            const dealRef = doc(db, `artifacts/${appId}/public/data/deals`, dealId);
+                            batch.delete(dealRef);
+                            
+                            // Batch delete Firestore subcollections
+                            const subCollections = ['tasks', 'communications', 'documents', 'appointments'];
+                            for (const sub of subCollections) {
+                                const q = query(collection(db, `artifacts/${appId}/public/data/${sub}`), where("dealId", "==", dealId));
+                                const snapshot = await getDocs(q);
+                                snapshot.forEach(doc => batch.delete(doc.ref));
+                            }
+                            await batch.commit();
+
+                            closeDealModal();
+                        } catch (error) {
+                            console.error("Error deleting deal and its subcollections:", error);
+                            alert("Failed to delete deal.");
+                        }
+                    }
+                );
+            }
+        }
+        
+        async function handleAddTask() {
+            const dealId = document.getElementById('deal-id').value;
+            const descriptionInput = document.getElementById('new-task-input');
+            const dateInput = document.getElementById('new-task-date');
+            
+            if (!descriptionInput.value) {
+                alert("Please enter a task description.");
+                return;
+            }
+
+            const taskData = {
+                description: descriptionInput.value,
+                dueDate: dateInput.value ? new Date(dateInput.value) : null,
+                completed: false,
+                analystId: userId,
+                assignedAnalystId: null, // No UI to set this here
+                assignedAnalystName: null
+            };
+
+            if (dealId) {
+                await addDoc(collection(db, `artifacts/${appId}/public/data/tasks`), {
+                    ...taskData,
+                    dealId,
+                    createdAt: serverTimestamp(),
+                });
+            } else {
+                // Staging for a new deal
+                taskData.tempId = `temp_${Date.now()}`;
+                pendingTasks.push(taskData);
+                renderPendingTasks();
+            }
+
+            descriptionInput.value = '';
+            dateInput.value = '';
+        }
+
+        async function handleAddComm() {
+            const dealId = document.getElementById('deal-id').value;
+            const summaryInput = document.getElementById('new-comm-input');
+            
+            if (!summaryInput.value) {
+                alert("Please enter a communication summary.");
+                return;
+            }
+
+            const commData = {
+                summary: summaryInput.value,
+                type: document.getElementById('new-comm-type').value,
+                analystId: userId
+            };
+
+            if (dealId) {
+                await addDoc(collection(db, `artifacts/${appId}/public/data/communications`), {
+                    ...commData,
+                    dealId,
+                    date: serverTimestamp(),
+                });
+            } else {
+                // Staging for a new deal
+                commData.tempId = `temp_${Date.now()}`;
+                pendingComms.push(commData);
+                renderPendingComms();
+            }
+            summaryInput.value = '';
+        }
+
+        async function handleIndustryFormSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-industry-name').value.trim();
+            if (name) {
+                try {
+                    const newIndustryData = {
+                        name: name,
+                        link1: document.getElementById('new-industry-link1').value.trim(),
+                        link2: document.getElementById('new-industry-link2').value.trim(),
+                    };
+                    const newIndustryRef = await addDoc(collection(db, `artifacts/${appId}/public/data/industries`), newIndustryData);
+                    
+                    // Manually update local state to avoid race condition with onSnapshot
+                    const newIndustry = { id: newIndustryRef.id, ...newIndustryData };
+                     if (!allIndustries.find(i => i.id === newIndustry.id)) {
+                        allIndustries.push(newIndustry);
+                    }
+                    
+                    // If the deal modal is open, set this as the next selection and re-populate
+                    if (!dealModal.classList.contains('hidden')) {
+                         nextSelection = { dropdownId: 'industry-select', value: newIndustryRef.id };
+                         populateIndustryDropdown();
+                    }
+
+                    closeIndustryModal();
+                } catch (error) {
+                    console.error("Error adding industry:", error);
+                    alert("Could not add industry.");
+                }
+            }
+        }
+
+        async function handleBrokerFormSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-broker-name').value.trim();
+            if (name) {
+                try {
+                    const newBrokerData = {
+                        name: name,
+                        email: document.getElementById('new-broker-email').value.trim(),
+                        phone: document.getElementById('new-broker-phone').value.trim(),
+                        website: document.getElementById('new-broker-website').value.trim(),
+                    };
+                    const newBrokerRef = await addDoc(collection(db, `artifacts/${appId}/public/data/brokers`), newBrokerData);
+                    
+                    // Manually update local state to avoid race condition with onSnapshot
+                    const newBroker = { id: newBrokerRef.id, ...newBrokerData };
+                     if (!allBrokers.find(b => b.id === newBroker.id)) {
+                        allBrokers.push(newBroker);
+                    }
+                    
+                    // If the deal modal is open, set this as the next selection and re-populate
+                    if (!dealModal.classList.contains('hidden')) {
+                         nextSelection = { dropdownId: 'broker-select', value: newBrokerRef.id };
+                         populateBrokerDropdown();
+                    }
+
+                    closeBrokerModal();
+                } catch (error) {
+                    console.error("Error adding broker:", error);
+                    alert("Could not add broker.");
+                }
+            }
+        }
+
+        async function handleAnalystFormSubmit(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('new-analyst-name');
+            const name = nameInput.value.trim();
+            if (name) {
+                try {
+                    const newAnalystRef = await addDoc(collection(db, `artifacts/${appId}/public/data/analysts`), {
+                        name: name
+                    });
+                    
+                    // Manually update local state to avoid race condition with onSnapshot
+                    const newAnalyst = { id: newAnalystRef.id, name: name };
+                    if (!allAnalysts.find(a => a.id === newAnalyst.id)) {
+                        allAnalysts.push(newAnalyst);
+                    }
+                    
+                    // If the deal modal or action modal is open, set next selection and re-populate
+                    if (!dealModal.classList.contains('hidden')) {
+                        nextSelection = { dropdownId: 'analyst-select', value: newAnalystRef.id };
+                        populateAnalystDropdowns();
+                    }
+                    if (!actionModal.classList.contains('hidden')) {
+                        nextSelection = { dropdownId: 'action-task-analyst-select', value: newAnalystRef.id };
+                        populateAnalystDropdowns();
+                    }
+
+                    closeAnalystModal();
+                } catch (error) {
+                    console.error("Error adding analyst:", error);
+                    alert("Could not add analyst.");
+                }
+            }
+        }
+
+        async function handleAddDocumentUrl() {
+            const dealId = document.getElementById('deal-id').value;
+            const nameInput = document.getElementById('new-doc-name-url');
+            const urlInput = document.getElementById('new-doc-url');
+            
+            if (!nameInput.value || !urlInput.value) {
+                 alert("Please provide both a name and a valid URL for the document link.");
+                 return;
+            }
+            
+            try {
+                new URL(urlInput.value); // Validate URL
+            } catch (e) {
+                alert("Please enter a valid URL.");
+                return;
+            }
+            
+            const docData = {
+                name: nameInput.value,
+                url: urlInput.value,
+                analystId: userId
+            };
+
+            if (dealId) {
+                await addDoc(collection(db, `artifacts/${appId}/public/data/documents`), {
+                    ...docData,
+                    dealId,
+                    createdAt: serverTimestamp(),
+                });
+            } else {
+                // Staging for a new deal
+                docData.tempId = `temp_${Date.now()}`;
+                pendingDocs.push(docData);
+                renderPendingDocs();
+            }
+
+            nameInput.value = '';
+            urlInput.value = '';
+        }
+        
+        async function handleAppointmentFormSubmit(e) {
+            e.preventDefault();
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const originalBtnText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `Saving...`;
+            
+            const appointmentId = document.getElementById('appointment-id').value;
+            const dealId = document.getElementById('deal-id').value;
+            
+            const eventData = {
+                title: document.getElementById('appointment-title').value,
+                start: new Date(document.getElementById('appointment-start').value),
+                end: new Date(document.getElementById('appointment-end').value),
+                description: document.getElementById('appointment-description').value,
+            };
+
+            // If we are creating an appointment for a NEW deal (no dealId yet)
+            if (!dealId && !appointmentId) {
+                eventData.tempId = `temp_${Date.now()}`;
+                pendingAppointments.push(eventData);
+                renderPendingAppointments();
+                closeAppointmentModal();
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnText;
+                return;
+            }
+
+            try {
+                if (!dealId && !appointmentId) throw new Error("No deal is associated with this appointment.");
+
+                if (appointmentId) {
+                    const apptRef = doc(db, `artifacts/${appId}/public/data/appointments`, appointmentId);
+                    await updateDoc(apptRef, eventData);
+
+                } else {
+                     // Always save to Firestore for existing deal
+                    const gcalEventData = {
+                        'summary': eventData.title,
+                        'description': eventData.description,
+                        'start': { 'dateTime': eventData.start.toISOString() },
+                        'end': { 'dateTime': eventData.end.toISOString() },
+                    };
+                    let gcalLink = null;
+                    if (gapiInited && gapi.client && gapi.client.getToken()) {
+                         try {
+                            const gcalEvent = await createCalendarEvent(gcalEventData);
+                            gcalLink = gcalEvent.htmlLink;
+                            alert(`Event also created on Google Calendar: ${gcalEvent.htmlLink}`);
+                        } catch (err) {
+                            console.error("Could not create Google Calendar event, but saving to CRM:", err);
+                            alert("Could not sync with Google Calendar, but the appointment was saved in the CRM.");
+                        }
+                    }
+
+                    await addDoc(collection(db, `artifacts/${appId}/public/data/appointments`), {
+                        ...eventData,
+                        dealId,
+                        gcalLink: gcalLink,
+                        createdAt: serverTimestamp()
+                    });
+                }
+
+                closeAppointmentModal();
+
+            } catch (error) {
+                console.error("Failed to save appointment:", error);
+                alert(`Could not save appointment: ${error.message}`);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnText;
+            }
+        }
+        
+        async function handleGlobalActionFormSubmit(e) {
+            e.preventDefault();
+            const dealId = document.getElementById('action-deal-select').value;
+            const type = document.getElementById('action-type-select').value;
+            
+            if (!dealId) {
+                alert("Please select a deal.");
+                return;
+            }
+            
+            try {
+                if (type === 'task') {
+                    const description = document.getElementById('action-task-description').value;
+                    const dueDate = document.getElementById('action-task-date').value;
+                    const analystSelect = document.getElementById('action-task-analyst-select');
+                    const assignedAnalystId = analystSelect.value;
+                    const assignedAnalystName = assignedAnalystId ? analystSelect.options[analystSelect.selectedIndex].text : '';
+
+                    await addDoc(collection(db, `artifacts/${appId}/public/data/tasks`), {
+                        dealId,
+                        description,
+                        dueDate: dueDate ? new Date(dueDate) : null,
+                        completed: false,
+                        createdAt: serverTimestamp(),
+                        analystId: userId, // The user who created it
+                        assignedAnalystId: assignedAnalystId || null,
+                        assignedAnalystName: assignedAnalystName || null
+                    });
+                } else if (type === 'document') {
+                    const name = document.getElementById('action-doc-name').value;
+                    const url = document.getElementById('action-doc-url').value;
+                    await addDoc(collection(db, `artifacts/${appId}/public/data/documents`), {
+                        dealId,
+                        name,
+                        url,
+                        createdAt: serverTimestamp(),
+                        analystId: userId
+                    });
+                } else if (type === 'appointment') {
+                    const title = document.getElementById('action-appt-title').value;
+                    const start = document.getElementById('action-appt-start').value;
+                    const end = document.getElementById('action-appt-end').value;
+                    await addDoc(collection(db, `artifacts/${appId}/public/data/appointments`), {
+                        dealId,
+                        title,
+                        start: new Date(start),
+                        end: new Date(end),
+                        createdAt: serverTimestamp()
+                    });
+                }
+                alert(`'${type}' action added successfully!`);
+                closeAddActionModal();
+            } catch (error) {
+                 console.error("Error creating action:", error);
+                 alert(`Failed to add action: ${error.message}`);
+            }
+        }
+        
+        async function handleTaskUpdate(e) {
+            e.preventDefault();
+            const taskId = document.getElementById('task-edit-id').value;
+            const taskRef = doc(db, `artifacts/${appId}/public/data/tasks`, taskId);
+            try {
+                await updateDoc(taskRef, {
+                    description: document.getElementById('task-edit-description').value,
+                    dueDate: document.getElementById('task-edit-due-date').value ? new Date(document.getElementById('task-edit-due-date').value) : null,
+                });
+                closeTaskEditModal();
+            } catch (error) {
+                console.error('Error updating task:', error);
+                alert('Could not update task.');
+            }
+        }
+        
+        function handleMarkDone(id, type, rowElement) {
+            // Hide the row immediately for a responsive feel
+            rowElement.style.display = 'none';
+
+            const onConfirm = async () => {
+                try {
+                    if (type === 'Task') {
+                        const taskRef = doc(db, `artifacts/${appId}/public/data/tasks`, id);
+                        await updateDoc(taskRef, { completed: true });
+                    } else if (type === 'Appointment') {
+                        const apptRef = doc(db, `artifacts/${appId}/public/data/appointments`, id);
+                        await deleteDoc(apptRef);
+                    }
+                    // The data listeners will eventually refresh the view, but this is faster.
+                } catch (error) {
+                    console.error(`Error marking ${type} as done:`, error);
+                    alert(`Could not complete the action for ${type}.`);
+                    // If the action fails, show the row again
+                    rowElement.style.display = 'table-row';
+                }
+            };
+
+            const onUndo = () => {
+                // Just show the row again
+                rowElement.style.display = 'table-row';
+            };
+
+            showUndoNotification(`${type} marked as done.`, onConfirm, onUndo);
+        }
+        
+        function handleEditActionOrEvent(id, type) {
+            if (type === 'Task') {
+                openTaskEditModal(id);
+            } else if (type === 'Appointment') {
+                openAppointmentEditModal(id);
+            }
+        }
+
+        function updateDashboard() {
+            if (!allDeals) return;
+
+            // 1. Update Stat Cards
+            const activeDeals = allDeals.filter(d => !['Paused', 'Abandoned'].includes(d.stage));
+            document.getElementById('total-deals').textContent = activeDeals.length;
+            document.getElementById('cims-received').textContent = allDeals.filter(d => d.stage === 'CIM Received').length;
+            document.getElementById('iois-sent').textContent = allDeals.filter(d => d.stage === 'IOI Sent').length;
+            document.getElementById('lois-sent').textContent = allDeals.filter(d => d.stage === 'LOI Sent').length;
+            document.getElementById('lois-signed').textContent = allDeals.filter(d => d.stage === 'LOI Signed').length;
+
+            // 2. Update Key Next Actions
+            const keyActionsList = document.getElementById('key-next-actions-list');
+            keyActionsList.innerHTML = '';
+            const upcomingTasks = allTasks
+                .filter(t => !t.completed && t.dueDate && t.dueDate.toDate)
+                .sort((a, b) => (a.dueDate.toDate() || 0) - (b.dueDate.toDate() || 0))
+                .slice(0, 5);
+                
+            if (upcomingTasks.length > 0) {
+                upcomingTasks.forEach(task => {
+                    const deal = allDeals.find(d => d.id === task.dealId);
+                    if (deal) {
+                        const actionEl = document.createElement('div');
+                        actionEl.className = 'p-3 bg-gray-50 rounded-lg flex justify-between items-center hover:bg-gray-100 cursor-pointer';
+                        actionEl.onclick = () => openEditDealModal(deal.id);
+                        const isOverdue = task.dueDate.toDate() < new Date();
+                        actionEl.innerHTML = `
+                            <div>
+                                <p class="font-medium">${task.description}</p>
+                                <p class="text-sm text-gray-600">For: <span class="font-semibold text-indigo-600">${deal.companyName}</span></p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm font-semibold ${isOverdue ? 'text-red-500' : 'text-gray-700'}">Due: ${task.dueDate.toDate().toLocaleDateString()}</p>
+                                <p class="text-xs text-gray-500">Assigned: ${task.assignedAnalystName || 'Team'}</p>
+                            </div>
+                        `;
+                        keyActionsList.appendChild(actionEl);
+                    }
+                });
+            } else {
+                keyActionsList.innerHTML = '<p class="text-gray-500">No upcoming actions.</p>';
+            }
+
+            // 3. Update Charts
+            const createOrUpdateChart = (chartInstance, elementId, config) => {
+                if (chartInstance) {
+                    chartInstance.destroy();
+                }
+                const ctx = document.getElementById(elementId)?.getContext('2d');
+                if (ctx) {
+                    return new Chart(ctx, config);
+                }
+                return null;
+            };
+
+            const chartBgColors = [
+                '#60a5fa', '#f87171', '#4ade80', '#fbbf24', '#a78bfa',
+                '#22d3ee', '#f472b6', '#34d399', '#f97316', '#8b5cf6'
+            ];
+
+            // Deals by Stage Chart
+            const stageCounts = STAGES.reduce((acc, stage) => ({ ...acc, [stage]: 0 }), {});
+            allDeals.forEach(deal => {
+                if (stageCounts[deal.stage] !== undefined) {
+                    stageCounts[deal.stage]++;
+                }
+            });
+            dealsByStageChart = createOrUpdateChart(dealsByStageChart, 'deals-by-stage-chart', {
+                type: 'bar',
+                data: {
+                    labels: STAGES,
+                    datasets: [{
+                        label: 'Number of Deals',
+                        data: STAGES.map(s => stageCounts[s]),
+                        backgroundColor: 'rgba(79, 70, 229, 0.8)',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0 // Ensure y-axis has whole numbers
+                            }
+                        }
+                    },
+                    plugins: { 
+                        legend: { 
+                            display: false 
+                        },
+                        tooltip: { // NEW
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.dataset.label || '';
+                                    const value = context.raw;
+                                    const total = allDeals.length > 0 ? allDeals.length : 1;
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        } 
+                    },
+                    onClick: (e) => {
+                        const activePoints = dealsByStageChart.getElementsAtEventForMode(e, 'nearest', { intersect: true }, true);
+                        if (activePoints.length > 0) {
+                            const stage = dealsByStageChart.data.labels[activePoints[0].index];
+                            const filteredDeals = allDeals.filter(d => d.stage === stage);
+                            openAnalyticsModal(`Deals in "${stage}" Stage`, filteredDeals);
+                        }
+                    }
+                }
+            });
+
+            // Deals by Analyst Chart
+            const analystCounts = allAnalysts.reduce((acc, analyst) => ({ ...acc, [analyst.name]: 0 }), {});
+            analystCounts['Unassigned'] = 0;
+            allDeals.forEach(deal => {
+                const analystName = deal.analystName || 'Unassigned';
+                if (analystCounts[analystName] !== undefined) {
+                    analystCounts[analystName]++;
+                } else {
+                    analystCounts[analystName] = 1;
+                }
+            });
+            dealsByRepChart = createOrUpdateChart(dealsByRepChart, 'deals-by-rep-chart', {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(analystCounts),
+                    datasets: [{ 
+                        label: 'Number of Deals',
+                        data: Object.values(analystCounts), 
+                        backgroundColor: 'rgba(52, 211, 153, 0.8)' 
+                    }]
+                },
+                options: { 
+                    responsive: true, 
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 }
+                        }
+                    },
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.dataset.label || '';
+                                    const value = context.raw;
+                                    const total = allDeals.length > 0 ? allDeals.length : 1;
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    onClick: (e) => {
+                        const activePoints = dealsByRepChart.getElementsAtEventForMode(e, 'nearest', { intersect: true }, true);
+                        if (activePoints.length > 0) {
+                            const analystName = dealsByRepChart.data.labels[activePoints[0].index];
+                            const filteredDeals = allDeals.filter(d => (d.analystName || 'Unassigned') === analystName);
+                            openAnalyticsModal(`Deals Assigned to "${analystName}"`, filteredDeals);
+                        }
+                    }
+                }
+            });
+            
+            // Deals by Broker Chart
+            const brokerCounts = allBrokers.reduce((acc, broker) => ({ ...acc, [broker.name]: 0 }), {});
+            brokerCounts['No Broker'] = 0;
+            allDeals.forEach(deal => {
+                const brokerName = deal.brokerName || 'No Broker';
+                if (brokerCounts[brokerName] !== undefined) {
+                    brokerCounts[brokerName]++;
+                } else {
+                    brokerCounts[brokerName] = 1;
+                }
+            });
+            dealsByBrokerChart = createOrUpdateChart(dealsByBrokerChart, 'deals-by-broker-chart', {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(brokerCounts),
+                    datasets: [{ data: Object.values(brokerCounts), backgroundColor: Object.keys(brokerCounts).map((_, i) => chartBgColors[i % chartBgColors.length]) }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { 
+                        legend: { position: 'right' },
+                        tooltip: {
+                             callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw;
+                                    const total = allDeals.length > 0 ? allDeals.length : 1;
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    onClick: (e) => {
+                        const activePoints = dealsByBrokerChart.getElementsAtEventForMode(e, 'nearest', { intersect: true }, true);
+                        if (activePoints.length > 0) {
+                            const brokerName = dealsByBrokerChart.data.labels[activePoints[0].index];
+                            const filteredDeals = allDeals.filter(d => (d.brokerName || 'No Broker') === brokerName);
+                            openAnalyticsModal(`Deals from Broker "${brokerName}"`, filteredDeals);
+                        }
+                    }
+                }
+            });
+            
+            // Deals by Industry Chart
+            const industryCounts = allIndustries.reduce((acc, industry) => ({ ...acc, [industry.name]: 0 }), {});
+            industryCounts['No Industry'] = 0;
+            allDeals.forEach(deal => {
+                const industryName = deal.industryName || 'No Industry';
+                if (industryCounts[industryName] !== undefined) {
+                    industryCounts[industryName]++;
+                } else {
+                    industryCounts[industryName] = 1;
+                }
+            });
+            dealsByIndustryChart = createOrUpdateChart(dealsByIndustryChart, 'deals-by-industry-chart', {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(industryCounts),
+                    datasets: [{ data: Object.values(industryCounts), backgroundColor: Object.keys(industryCounts).map((_, i) => chartBgColors[i % chartBgColors.length]) }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { 
+                        legend: { position: 'right' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw;
+                                    const total = allDeals.length > 0 ? allDeals.length : 1;
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    onClick: (e) => {
+                        const activePoints = dealsByIndustryChart.getElementsAtEventForMode(e, 'nearest', { intersect: true }, true);
+                        if (activePoints.length > 0) {
+                           const industryName = dealsByIndustryChart.data.labels[activePoints[0].index];
+                           const filteredDeals = allDeals.filter(d => (d.industryName || 'No Industry') === industryName);
+                           openAnalyticsModal(`Deals in "${industryName}" Industry`, filteredDeals);
+                       }
+                   }
+                }
+            });
+
+            // Criteria Analytics Chart
+            const criteriaCounts = CRITERIA.reduce((acc, c) => ({ ...acc, [c.label]: 0 }), {});
+            allDeals.forEach(deal => {
+                CRITERIA.forEach(c => {
+                    if (deal.criteria && deal.criteria[c.id]) {
+                        criteriaCounts[c.label]++;
+                    }
+                });
+            });
+            dashboardAnalyticsChart = createOrUpdateChart(dashboardAnalyticsChart, 'dashboard-analytics-chart', {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(criteriaCounts),
+                    datasets: [{
+                        label: '# of Deals Meeting Criteria',
+                        data: Object.values(criteriaCounts),
+                        backgroundColor: 'rgba(79, 70, 229, 0.8)'
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.dataset.label || '';
+                                    const value = context.raw;
+                                    const total = allDeals.length > 0 ? allDeals.length : 1;
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function setupFirestoreListeners() {
+            const dealsQuery = query(collection(db, `artifacts/${appId}/public/data/deals`));
+            if (dealsUnsubscribe) dealsUnsubscribe();
+            dealsUnsubscribe = onSnapshot(dealsQuery, (snapshot) => {
+                allDeals = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                // Unconditionally update all views that depend on deals data
+                updateKanbanBoard(allDeals);
+                updateDashboard();
+                renderGridView();
+                renderActionsEventsView();
+            });
+
+            const tasksQuery = query(collection(db, `artifacts/${appId}/public/data/tasks`));
+            onSnapshot(tasksQuery, snapshot => {
+                allTasks = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                // Update views that depend on tasks data
+                updateDashboard(); // For Key Next Actions
+                renderGridView();
+                renderActionsEventsView();
+            });
+
+            const docsQuery = query(collection(db, `artifacts/${appId}/public/data/documents`));
+            onSnapshot(docsQuery, snapshot => {
+                allDocuments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                 // Update views that depend on documents data
+                renderGridView();
+            });
+
+            const appointmentsQuery = query(collection(db, `artifacts/${appId}/public/data/appointments`));
+            onSnapshot(appointmentsQuery, snapshot => {
+                allAppointments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                // Update views that depend on appointments data
+                renderGridView();
+                renderActionsEventsView();
+            });
+
+            const analystsQuery = query(collection(db, `artifacts/${appId}/public/data/analysts`));
+            analystsUnsubscribe = onSnapshot(analystsQuery, snapshot => {
+                allAnalysts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                populateAnalystDropdowns();
+                if (document.getElementById('analysts-view').offsetParent !== null) {
+                    renderAnalystsView();
+                }
+            });
+
+            const brokersQuery = query(collection(db, `artifacts/${appId}/public/data/brokers`));
+            brokersUnsubscribe = onSnapshot(brokersQuery, snapshot => {
+                allBrokers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                populateBrokerDropdown();
+                if (document.getElementById('brokers-view').offsetParent !== null) {
+                    renderBrokersView();
+                }
+            });
+
+            const industriesQuery = query(collection(db, `artifacts/${appId}/public/data/industries`));
+            industriesUnsubscribe = onSnapshot(industriesQuery, snapshot => {
+                allIndustries = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                populateIndustryDropdown();
+                if (document.getElementById('industries-view').offsetParent !== null) {
+                    renderIndustriesView();
+                }
+            });
+        }
+        
+        async function setupRelatedDataListeners(dealId) {
+            if (tasksUnsubscribe) tasksUnsubscribe();
+            if (commsUnsubscribe) commsUnsubscribe();
+            if (docsUnsubscribe) docsUnsubscribe();
+            if (appointmentsUnsubscribe) appointmentsUnsubscribe();
+            
+            // Listen for Tasks
+            const tasksQuery = query(collection(db, `artifacts/${appId}/public/data/tasks`), where("dealId", "==", dealId));
+            tasksUnsubscribe = onSnapshot(tasksQuery, (snapshot) => {
+                const taskList = document.getElementById('task-list');
+                taskList.innerHTML = '';
+                snapshot.docs
+                    .sort((a,b) => (a.data().createdAt?.toDate() || 0) - (b.data().createdAt?.toDate() || 0))
+                    .forEach(doc => {
+                        const task = {id: doc.id, ...doc.data()};
+                        const taskEl = document.createElement('div');
+                        taskEl.className = `flex items-center justify-between p-2 rounded-md ${task.completed ? 'bg-green-100' : 'bg-gray-100'}`;
+                        const dueDate = task.dueDate ? new Date(task.dueDate.toDate()).toLocaleDateString() : 'No date';
+                        taskEl.innerHTML = `
+                             <div class="flex items-center">
+                                <input type="checkbox" data-id="${task.id}" ${task.completed ? 'checked' : ''} class="mr-3 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                <div>
+                                    <p class="${task.completed ? 'line-through text-gray-500' : 'text-gray-800'}">${task.description}</p>
+                                    <p class="text-xs text-gray-500">Due: ${dueDate}</p>
+                                </div>
+                             </div>
+                             <button data-id="${task.id}" class="task-delete-btn text-red-500 hover:text-red-700 text-xs">Delete</button>
+                        `;
+                        taskList.appendChild(taskEl);
+                    });
+                
+                taskList.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                    cb.addEventListener('change', async (e) => {
+                         const taskRef = doc(db, `artifacts/${appId}/public/data/tasks`, e.target.dataset.id);
+                         await updateDoc(taskRef, { completed: e.target.checked });
+                    });
+                });
+                taskList.querySelectorAll('.task-delete-btn').forEach(btn => {
+                    btn.addEventListener('click', async (e) => {
+                        await deleteDoc(doc(db, `artifacts/${appId}/public/data/tasks`, e.target.dataset.id));
+                    });
+                });
+            });
+
+            // Listen for Communications
+            const commsQuery = query(collection(db, `artifacts/${appId}/public/data/communications`), where("dealId", "==", dealId));
+            commsUnsubscribe = onSnapshot(commsQuery, (snapshot) => {
+                 const commList = document.getElementById('comm-list');
+                 commList.innerHTML = '';
+                 snapshot.docs
+                     .sort((a,b) => (b.data().date?.toDate() || 0) - (a.data().date?.toDate() || 0))
+                     .forEach(doc => {
+                        const comm = {id: doc.id, ...doc.data()};
+                        const commEl = document.createElement('div');
+                        commEl.className = 'p-2 bg-gray-50 rounded-md border-l-4 border-blue-300';
+                        commEl.innerHTML = `
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="font-medium text-gray-800">${comm.summary}</p>
+                                    <p class="text-xs text-gray-500">${comm.type} on ${comm.date?.toDate().toLocaleString() || ''} by ${comm.analystId.substring(0,8)}...</p>
+                                </div>
+                                <button data-id="${comm.id}" class="comm-delete-btn text-red-500 hover:text-red-700 text-xs ml-4">Delete</button>
+                            </div>
+                        `;
+                        commList.appendChild(commEl);
+                     });
+                commList.querySelectorAll('.comm-delete-btn').forEach(btn => {
+                    btn.addEventListener('click', async (e) => {
+                        await deleteDoc(doc(db, `artifacts/${appId}/public/data/communications`, e.target.dataset.id));
+                    });
+                });
+            });
+
+            // Listen for Documents
+            const docsQuery = query(collection(db, `artifacts/${appId}/public/data/documents`), where("dealId", "==", dealId));
+            docsUnsubscribe = onSnapshot(docsQuery, (snapshot) => {
+                 const docList = document.getElementById('doc-list');
+                 docList.innerHTML = '';
+                 
+                 const chipContainer = document.createElement('div');
+                 chipContainer.className = 'flex flex-wrap gap-2 pt-2';
+                 
+                 if (snapshot.docs.length > 0) {
+                     snapshot.docs
+                         .sort((a,b) => (a.data().createdAt?.toDate() || 0) - (b.data().createdAt?.toDate() || 0))
+                         .forEach(doc => {
+                            const fileDoc = {id: doc.id, ...doc.data()};
+                            const chipWrapper = document.createElement('div');
+                            chipWrapper.className = 'flex items-center bg-purple-100 text-purple-800 text-sm font-medium rounded-full';
+                            chipWrapper.innerHTML = `
+                                <a href="${fileDoc.url}" target="_blank" rel="noopener noreferrer" class="py-1 pl-3 pr-2 hover:bg-purple-200 rounded-l-full flex items-center gap-1" title="${fileDoc.name}">
+                                    ${getFileIcon(fileDoc.name)}
+                                    <span class="truncate" style="max-width: 150px;">${fileDoc.name}</span>
+                                </a>
+                                <button data-id="${fileDoc.id}" class="doc-delete-btn p-1 mr-1 rounded-full hover:bg-purple-300">
+                                     <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                                </button>
+                            `;
+                            chipContainer.appendChild(chipWrapper);
+                         });
+                    docList.appendChild(chipContainer);
+                }
+                
+                docList.querySelectorAll('.doc-delete-btn').forEach(btn => {
+                    btn.addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        const documentId = e.currentTarget.dataset.id;
+                        await deleteDoc(doc(db, `artifacts/${appId}/public/data/documents`, documentId));
+                    });
+                });
+            });
+
+            // Listen for Appointments
+            const appointmentsQuery = query(collection(db, `artifacts/${appId}/public/data/appointments`), where("dealId", "==", dealId));
+            appointmentsUnsubscribe = onSnapshot(appointmentsQuery, (snapshot) => {
+                 const apptList = document.getElementById('appointment-list');
+                 apptList.innerHTML = '';
+                 snapshot.docs
+                     .sort((a,b) => (b.data().start?.toDate() || 0) - (a.data().start?.toDate() || 0))
+                     .forEach(doc => {
+                        const appt = {id: doc.id, ...doc.data()};
+                        const apptEl = document.createElement('div');
+                        apptEl.className = 'p-2 bg-gray-50 rounded-md border-l-4 border-teal-300';
+                        apptEl.innerHTML = `
+                             <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="font-medium text-gray-800">${appt.title}</p>
+                                    <p class="text-xs text-gray-500">${appt.start?.toDate().toLocaleString() || ''}</p>
+                                    ${appt.gcalLink ? `<a href="${appt.gcalLink}" target="_blank" class="text-xs text-blue-500 hover:underline">View on Google Calendar</a>` : ''}
+                                </div>
+                                <button data-id="${appt.id}" class="appt-delete-btn text-red-500 hover:text-red-700 text-xs ml-4">Delete</button>
+                            </div>
+                        `;
+                        apptList.appendChild(apptEl);
+                     });
+                apptList.querySelectorAll('.appt-delete-btn').forEach(btn => {
+                    btn.addEventListener('click', async (e) => {
+                        await deleteDoc(doc(db, `artifacts/${appId}/public/data/appointments`, e.target.dataset.id));
+                    });
+                });
+            });
+        }
+
+        function renderPendingTasks() {
+            const taskList = document.getElementById('task-list');
+            taskList.innerHTML = ''; // Clear existing live tasks
+            
+            pendingTasks.forEach(task => {
+                const taskEl = document.createElement('div');
+                taskEl.className = 'flex items-center justify-between p-2 rounded-md bg-yellow-100 border-l-4 border-yellow-400';
+                const dueDate = task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No date';
+                taskEl.innerHTML = `
+                     <div>
+                        <p class="text-gray-800">${task.description} <span class="text-xs font-normal text-yellow-700">(Pending Save)</span></p>
+                        <p class="text-xs text-gray-500">Due: ${dueDate}</p>
+                     </div>
+                     <button data-tempid="${task.tempId}" class="pending-task-delete-btn text-red-500 hover:text-red-700 text-xs">Remove</button>
+                `;
+                taskList.appendChild(taskEl);
+            });
+
+             taskList.querySelectorAll('.pending-task-delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const tempId = e.currentTarget.dataset.tempid;
+                    pendingTasks = pendingTasks.filter(t => t.tempId !== tempId);
+                    renderPendingTasks(); 
+                });
+            });
+        }
+
+        function renderPendingComms() {
+            const commList = document.getElementById('comm-list');
+            commList.innerHTML = '';
+            
+            pendingComms.forEach(comm => {
+                const commEl = document.createElement('div');
+                commEl.className = 'p-2 bg-yellow-100 rounded-md border-l-4 border-yellow-400';
+                commEl.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="font-medium text-gray-800">${comm.summary} <span class="text-xs font-normal text-yellow-700">(Pending Save)</span></p>
+                            <p class="text-xs text-gray-500">${comm.type} on (unsaved)</p>
+                        </div>
+                        <button data-tempid="${comm.tempId}" class="pending-comm-delete-btn text-red-500 hover:text-red-700 text-xs ml-4">Remove</button>
+                    </div>
+                `;
+                commList.appendChild(commEl);
+            });
+
+            commList.querySelectorAll('.pending-comm-delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const tempId = e.currentTarget.dataset.tempid;
+                    pendingComms = pendingComms.filter(c => c.tempId !== tempId);
+                    renderPendingComms(); 
+                });
+            });
+        }
+
+        function renderPendingDocs() {
+            const docList = document.getElementById('doc-list');
+            const chipContainer = docList.querySelector('.flex-wrap') || document.createElement('div');
+            if (!docList.querySelector('.flex-wrap')) {
+                chipContainer.className = 'flex flex-wrap gap-2 pt-2';
+                docList.innerHTML = ''; // Clear existing
+                docList.appendChild(chipContainer);
+            }
+            chipContainer.innerHTML = ''; // Clear only chips
+
+            pendingDocs.forEach(doc => {
+                 const chipWrapper = document.createElement('div');
+                 chipWrapper.className = 'flex items-center bg-yellow-100 text-yellow-800 text-sm font-medium rounded-full';
+                 chipWrapper.innerHTML = `
+                    <a href="${doc.url}" target="_blank" rel="noopener noreferrer" class="py-1 pl-3 pr-2 hover:bg-yellow-200 rounded-l-full flex items-center gap-1" title="${doc.name}">
+                        ${getFileIcon(doc.name)}
+                        <span class="truncate" style="max-width: 150px;">${doc.name}</span>
+                        <span class="text-xs font-normal ml-1">(Pending)</span>
+                    </a>
+                    <button data-tempid="${doc.tempId}" class="pending-doc-delete-btn p-1 mr-1 rounded-full hover:bg-yellow-300">
+                         <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                    </button>
+                `;
+                chipContainer.appendChild(chipWrapper);
+            });
+
+            docList.querySelectorAll('.pending-doc-delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const tempId = e.currentTarget.dataset.tempid;
+                    pendingDocs = pendingDocs.filter(d => d.tempId !== tempId);
+                    renderPendingDocs();
+                });
+            });
+        }
+
+        function renderPendingAppointments() {
+            const apptList = document.getElementById('appointment-list');
+            apptList.innerHTML = '';
+            
+            pendingAppointments.forEach(appt => {
+                const apptEl = document.createElement('div');
+                apptEl.className = 'p-2 bg-yellow-100 rounded-md border-l-4 border-yellow-400';
+                apptEl.innerHTML = `
+                     <div class="flex justify-between items-start">
+                        <div>
+                            <p class="font-medium text-gray-800">${appt.title} <span class="text-xs font-normal text-yellow-700">(Pending Save)</span></p>
+                            <p class="text-xs text-gray-500">${appt.start.toLocaleString() || ''}</p>
+                        </div>
+                        <button data-tempid="${appt.tempId}" class="pending-appt-delete-btn text-red-500 hover:text-red-700 text-xs ml-4">Remove</button>
+                    </div>
+                `;
+                apptList.appendChild(apptEl);
+            });
+
+            apptList.querySelectorAll('.pending-appt-delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const tempId = e.currentTarget.dataset.tempid;
+                    pendingAppointments = pendingAppointments.filter(a => a.tempId !== tempId);
+                    renderPendingAppointments(); 
+                });
+            });
+        }
+
+        // --- Confirmation Modal ---
+        function showConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            
+            const confirmBtn = document.getElementById('confirm-ok-btn');
+            const newConfirmBtn = confirmBtn.cloneNode(true);
+            confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
+
+            const handleConfirm = () => { onConfirm(); confirmModal.classList.add('hidden'); };
+            const handleCancel = () => confirmModal.classList.add('hidden');
+            
+            newConfirmBtn.addEventListener('click', handleConfirm, { once: true });
+            document.getElementById('confirm-cancel-btn').addEventListener('click', handleCancel, { once: true });
+
+            confirmModal.classList.remove('hidden');
+        }
+
+        // --- Undo Notification ---
+        function showUndoNotification(message, onConfirm, onUndo) {
+            const notification = document.getElementById('undo-notification');
+            
+            // Store the actions
+            pendingAction = { onConfirm, onUndo };
+
+            // Set message and show notification
+            document.getElementById('undo-message').textContent = message;
+            notification.classList.remove('hidden');
+            notification.classList.add('show');
+
+            // Clear any previous timeout
+            if (undoTimeout) {
+                clearTimeout(undoTimeout);
+            }
+
+            // Set a new timeout to confirm the action after 5 seconds
+            undoTimeout = setTimeout(() => {
+                if (pendingAction && pendingAction.onConfirm) {
+                    pendingAction.onConfirm();
+                }
+                hideUndoNotification();
+            }, 5000); 
+        }
+
+        function hideUndoNotification() {
+            const notification = document.getElementById('undo-notification');
+            notification.classList.remove('show');
+            // Wait for animation to finish before hiding
+            setTimeout(() => {
+                 notification.classList.add('hidden');
+            }, 300);
+           
+            pendingAction = null;
+            if (undoTimeout) {
+                clearTimeout(undoTimeout);
+                undoTimeout = null;
+            }
+        }
+
+        function getFileIcon(fileName) {
+            if (!fileName) return '';
+            const extension = (fileName.split('.').pop() || '').toLowerCase();
+            const genericLinkIcon = `<svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>`;
+            const pdfIcon = `<svg class="w-4 h-4 text-red-600" fill="currentColor" viewBox="0 0 20 20"><path d="M5.293 2.293a1 1 0 011.414 0l4 4a1 1 0 01-1.414 1.414L9 5.414V14a1 1 0 11-2 0V5.414L5.707 7.707a1 1 0 01-1.414-1.414l-4-4a1 1 0 010-1.414zM15 4a1 1 0 011 1v10a1 1 0 11-2 0V5a1 1 0 011-1z"></path></svg>`;
+            const docIcon = `<svg class="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z"></path><path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z"></path></svg>`;
+            const sheetIcon = `<svg class="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20"><path d="M2 5a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm3 2a1 1 0 00-1 1v1a1 1 0 001 1h1a1 1 0 001-1V8a1 1 0 00-1-1H5zm0 4a1 1 0 00-1 1v1a1 1 0 001 1h1a1 1 0 001-1v-1a1 1 0 00-1-1H5zm5-4a1 1 0 00-1 1v1a1 1 0 001 1h1a1 1 0 001-1V8a1 1 0 00-1-1h-1zm0 4a1 1 0 00-1 1v1a1 1 0 001 1h1a1 1 0 001-1v-1a1 1 0 00-1-1h-1z"></path></svg>`;
+
+            if (['pdf'].includes(extension)) return pdfIcon;
+            if (['doc', 'docx'].includes(extension)) return docIcon;
+            if (['xls', 'xlsx', 'csv'].includes(extension)) return sheetIcon;
+            
+            return genericLinkIcon;
+        }
+
+        init();
+
+    </script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
